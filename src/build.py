@@ -1,4 +1,4 @@
-"""合并发布：Python 3.13 + Node.js；相对本脚本定位，不向 01 / 02 写入任何文件。"""
+"""从仓库共用 assets 生成28页交互汇报和配套讲稿。"""
 from pathlib import Path
 import argparse
 import base64
@@ -22,6 +22,31 @@ def encode(raw):
 def build(online=False):
     shell = (SRC / 'shell.html').read_text('utf8')
     app = (SRC / 'app.js').read_text('utf8')
+    # 提取可单独编辑的口述、标题和第五章正文，图件与原仓库共用。
+    outline = json.loads((SRC/'pages.json').read_text('utf-8-sig'))
+    flat = [r for ch in outline for r in ch['rows']]
+    if [r['n'] for r in flat] != list(range(1, 29)) or [r['slot'] for r in flat] != [12, 1, *range(3, 12), *range(13, 27), 30, 31, 32]:
+        raise ValueError("页序与研究图件不匹配，请核对 pages.json 的 n 与 slot")
+    if sum(r['sec'] for r in flat) != 330 or flat[-1]['end'] != '05:30':
+        raise ValueError("请核对讲稿分段时间，总时长应为 5 分 30 秒。")
+    for n,count in [(23,6),(24,10),(25,8)]:
+        if len(flat[n-1].get('findings',{})) != count:
+            raise ValueError(f"第{n}页缺少视图结论，请检查 findings。")
+    def plug(tag,value):
+        nonlocal app
+        if app.count(tag) != 1:
+            raise ValueError("找不到唯一模板标记 "+tag)
+        app=app.replace(tag,value)
+    plug('__EDITABLE_PAGES__',json.dumps(outline,ensure_ascii=False,indent=1))
+    chapter = (SRC/'chapter5.html').read_text('utf-8-sig')
+    for ix,name in [(27,'BRIDGE'),(28,'PRODUCT')]:
+        html=chapter.split(f'<!-- PAGE {ix} -->')[1].split('<!-- END PAGE -->')[0].strip()
+        if not html or '`' in html or '${' in html or '<script' in html.lower():
+            raise ValueError("检查 chapter5.html 中的正文和分隔标记")
+        plug('__EDITABLE_'+name+'__',html)
+    spoken = '# 何以聚人，何以留人？\n\n上海商业综合体双尺度空间活力研究\n\n研究汇报共5分30秒，已计入图表切换与短暂停顿。产品演示与收尾共4分30秒。\n\n'+'\n\n'.join(
+       '## '+c['k']+'　'+c['title']+'\n\n'+'\n\n'.join(
+           '### P%02d　%s　%s–%s\n\n%s'%(r['n'],r['title'],r['start'],r['end'],r['spoken']+('\n\n> 操作提示　'+r['cue'] if r.get('cue') else '')) for r in c['rows']) for c in outline)
     for tag in ('__APP__', '__IMAGES__', '__DATA__'):
         if shell.count(tag) != 1:
             raise ValueError('模板占位符必须唯一：' + tag)
@@ -62,6 +87,7 @@ def build(online=False):
     tmp = OUT.with_suffix('.html.tmp')
     tmp.write_bytes(text.encode('utf8'))
     tmp.replace(OUT)
+    (ROOT/'5分30秒逐页讲稿.md').write_text(spoken,encoding='utf-8-sig',newline='\n')
     print(f'node --check x2 OK | JPG {len(images)}/20 | figures {len(figures)} | data {len(raw)} -> gzip {len(compressed)} | external 0')
     print(OUT, OUT.stat().st_size, 'bytes')
 
