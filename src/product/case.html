@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>产品框架｜同一家商场，空间怎么改，适合开什么店？（以莘庄维璟印象城为例）</title>
+<style>
+:root{
+  --ink:#182825;
+  --muted:#5c6d66;
+  --bg:#fbfaf6;
+  --paper:#ffffff;
+  --line:#d8e0d8;
+  --deep:#1d524c;
+  --deep-soft:#edf4ef;
+  --sci:#2d5e82;
+  --sci-soft:#f1f5f9;
+  --warm:#c46f2c;
+  --warm-strong:#bd6647;
+  --warm-soft:#fcf4ec;
+  --warm-line:#e7ccb1;
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;width:100%;height:100%;overflow:hidden;
+  background:#15201e;color:var(--ink);
+  font-family:"Noto Sans CJK SC","Microsoft YaHei","PingFang SC",Arial,sans-serif;
+}
+#viewport{position:fixed;inset:0;display:grid;place-items:center}
+#stage{
+  width:1600px;height:900px;position:absolute;left:50%;top:50%;
+  transform-origin:center;overflow:hidden;background:var(--bg);
+  box-shadow:0 20px 90px #0008;
+}
+.slide{
+  position:absolute;inset:0;
+  padding:20px 36px 46px;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+
+/* Unified Single-Band Editorial Topbar (exact V2 format) */
+.topbar{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:20px;
+  padding-bottom:12px;border-bottom:1px solid var(--line);
+  flex:none;
+}
+.title-cluster{min-width:0;display:flex;flex-direction:column;gap:4px;flex:1}
+.kicker-row{
+  display:flex;align-items:center;gap:10px;
+  font-size:12.5px;font-weight:700;letter-spacing:.08em;color:var(--deep);
+}
+.kicker-pill{
+  background:var(--deep);color:#fff;padding:3px 9px;border-radius:2px;
+  letter-spacing:.04em;font-size:12.5px;white-space:nowrap;
+}
+.kicker-sub{
+  font-weight:600;letter-spacing:.03em;color:var(--muted);font-size:12.5px;
+}
+.h1-row{display:flex;align-items:baseline;gap:16px;min-width:0}
+h1,h2,h3,p{margin:0}
+.h1-row h1{
+  font-size:34px;line-height:1.12;letter-spacing:-.035em;font-weight:780;
+  white-space:nowrap;color:var(--ink);
+}
+.h1-row .sub{
+  font-size:14.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.top-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.top-meta{font-size:13px;color:var(--muted);letter-spacing:.04em;font-weight:600}
+.tabs{
+  display:inline-flex;align-items:center;gap:4px;
+  background:#eef2ec;border:1px solid #d2ddd3;border-radius:4px;padding:3px;
+}
+.tab{
+  border:0;background:transparent;color:#354a43;
+  padding:5px 10px;font-size:12.5px;font-weight:600;border-radius:3px;
+  cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+  transition:background .12s,color .12s;
+}
+.tab:hover{background:#e1eae2}
+.tab.active{background:var(--deep);color:#fff;box-shadow:0 1px 3px #0002}
+.tab kbd{
+  font-family:inherit;font-size:10.5px;font-weight:700;
+  padding:1px 5px;border-radius:2px;
+  background:#ffffffb8;color:#395249;border:1px solid #c7d5c9;
+}
+.tab.active kbd{background:#ffffff24;color:#e7f2ec;border-color:#ffffff40}
+
+/* Main Stage Body */
+.stage-body{
+  flex:1;min-height:0;margin-top:14px;
+  display:flex;flex-direction:column;
+}
+
+/* Upper 3-step Diagnostic Pipeline (01 -> 02 -> 03) */
+.pipe-row{
+  display:grid;
+  grid-template-columns:1fr 38px 1fr 38px 1.08fr;
+  align-items:stretch;
+  height:328px;
+  flex:none;
+}
+.pipe-arrow{
+  display:flex;align-items:center;justify-content:center;
+}
+.step-card{
+  background:var(--paper);
+  border:1px solid var(--line);border-top:3px solid var(--deep);
+  border-radius:5px;padding:16px 20px;
+  display:flex;flex-direction:column;min-width:0;min-height:0;
+  box-shadow:0 2px 10px #18282508;
+}
+.step-card.sci{border-top-color:var(--sci)}
+.step-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin-bottom:6px;flex:none;
+}
+.step-title{display:flex;align-items:center;gap:9px}
+.step-num{
+  font-variant-numeric:tabular-nums;font-size:15px;font-weight:800;
+  color:#fff;background:var(--deep);padding:2px 8px;border-radius:3px;
+  letter-spacing:.04em;
+}
+.step-card.sci .step-num{background:var(--sci)}
+.step-title h2{font-size:21px;font-weight:760;letter-spacing:-.02em}
+.step-tag{
+  font-size:11.5px;font-weight:650;padding:2px 8px;border-radius:2px;
+  background:var(--sci-soft);color:var(--sci);border:1px solid #cedce8;
+  white-space:nowrap;
+}
+.step-desc{
+  font-size:14.5px;line-height:1.45;color:var(--muted);
+  padding-bottom:12px;border-bottom:1px solid #eaefea;
+  flex:none;
+}
+.step-desc strong{color:#214763;font-weight:700}
+
+/* 01 Profile Map + Info */
+.s01-body{
+  flex:1;min-height:0;display:flex;align-items:center;gap:18px;padding-top:12px;
+}
+.circle-map-wrap{
+  width:196px;height:196px;flex:none;position:relative;
+  border-radius:50%;overflow:hidden;
+  border:2px solid #b8c9bc;background:#edf2eb;
+  box-shadow:0 2px 10px #18282514;
+}
+.circle-map-wrap canvas{width:100%;height:100%;display:block}
+.map-ring-label{
+  position:absolute;bottom:8px;left:50%;transform:translateX(-50%);
+  background:#ffffffec;border:1px solid #cdd8ce;border-radius:10px;
+  padding:1px 8px;font-size:11px;font-weight:700;color:var(--deep);
+  white-space:nowrap;
+}
+.s01-info{display:flex;flex-direction:column;gap:9px;min-width:0}
+.mall-name{font-size:22px;font-weight:780;color:var(--deep);letter-spacing:-.02em;line-height:1.2}
+.mall-badge{
+  display:inline-flex;align-items:center;gap:6px;width:fit-content;
+  background:var(--deep-soft);color:var(--deep);border:1px solid #c6dacb;
+  padding:2px 8px;border-radius:3px;font-size:12px;font-weight:650;
+}
+.info-list{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+.info-item{
+  font-size:15.5px;color:#2c3f38;display:flex;align-items:center;gap:8px;
+}
+.info-item i{
+  width:6px;height:6px;border-radius:50%;background:var(--deep);flex:none;
+}
+
+/* 02 Problem Identification */
+.s02-body{
+  flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:14px;
+  padding-top:10px;
+}
+.s02-headline{
+  display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
+}
+.s02-headline .lead{font-size:18px;font-weight:700;color:var(--ink)}
+.s02-headline .pct{
+  font-size:48px;font-weight:800;font-variant-numeric:tabular-nums;
+  letter-spacing:-.04em;color:var(--warm-strong);line-height:1;
+}
+.s02-metrics{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+}
+.s02-box{
+  background:#f8faf7;border:1px solid #dfe7df;border-radius:4px;
+  padding:10px 13px;display:flex;flex-direction:column;gap:4px;
+}
+.s02-box.self{background:var(--warm-soft);border-color:var(--warm-line)}
+.s02-box .lbl{font-size:12.5px;color:var(--muted);font-weight:600}
+.s02-box .val{
+  font-size:21px;font-weight:780;font-variant-numeric:tabular-nums;color:var(--ink);
+}
+.s02-box.self .val{color:#a85524}
+.s02-box .unit{font-size:12.5px;font-weight:500;color:var(--muted)}
+
+/* 03 Influencing Factors */
+.s03-body{
+  flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;
+  padding-top:12px;
+}
+.s03-topic{
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+}
+.s03-topic strong{font-size:17.5px;color:var(--ink)}
+.s03-topic span{font-size:12px;color:var(--sci);font-weight:650}
+.comp-bars{display:flex;flex-direction:column;gap:13px;margin:6px 0}
+.cbar-row{
+  display:grid;grid-template-columns:86px 1fr 64px;gap:12px;align-items:center;
+}
+.cbar-row .clbl{font-size:15px;font-weight:650;color:#2f423b}
+.cbar-row .ctrack{
+  height:20px;background:#eaeff3;border-radius:3px;overflow:hidden;
+  border:1px solid #dde4ea;
+}
+.cbar-row .cfill{height:100%;border-radius:2px}
+.cbar-row .cfill.self{background:linear-gradient(90deg,#d88844,#c46f2c)}
+.cbar-row .cfill.peer{background:linear-gradient(90deg,#6e91a8,#3f6f91)}
+.cbar-row .cval{
+  text-align:right;font-size:18px;font-weight:780;font-variant-numeric:tabular-nums;
+}
+.cbar-row .cval.self{color:var(--warm)}
+.cbar-row .cval.peer{color:var(--sci)}
+.s03-method-strip{
+  background:var(--sci-soft);border-left:3px solid var(--sci);
+  padding:7px 11px;font-size:12.5px;color:#2c485d;line-height:1.4;
+}
+
+/* Middle Orthogonal Flow Connector */
+.mid-connector{
+  height:52px;flex:none;position:relative;
+}
+.mid-connector svg{width:100%;height:100%;display:block;overflow:visible}
+
+/* Lower Dual-Role Decision Matrix */
+.lower-wrap{
+  flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;
+}
+.lower-heads{
+  display:grid;
+  grid-template-columns:1fr 38px 1fr 38px 1.08fr;
+  align-items:end;
+  padding-bottom:8px;
+  border-bottom:1.5px solid #cfd9d0;
+  flex:none;
+}
+.lhead{display:flex;align-items:center;gap:9px}
+.lhead h3{font-size:19px;font-weight:760;color:var(--ink);letter-spacing:-.015em}
+.lhead .lnum{
+  font-size:14px;font-weight:800;color:#fff;background:var(--deep);
+  padding:2px 8px;border-radius:3px;font-variant-numeric:tabular-nums;
+}
+.lhead .lsub{font-size:12.5px;color:var(--muted);margin-left:auto}
+
+.role-rows{
+  flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;
+}
+.role-row{
+  flex:1;min-height:0;
+  display:grid;
+  grid-template-columns:1fr 38px 1fr 38px 1.08fr;
+  align-items:stretch;
+  transition:opacity .18s ease, transform .18s ease;
+}
+.role-row.dim{opacity:.28}
+.rcard{
+  background:var(--paper);
+  border:1px solid var(--line);border-radius:5px;
+  padding:16px 20px;
+  display:flex;flex-direction:column;justify-content:center;gap:7px;
+  min-width:0;
+  box-shadow:0 2px 8px #18282506;
+}
+.rcard.role-design{border-left:4.5px solid var(--deep)}
+.rcard.role-merchant{border-left:4.5px solid var(--warm)}
+.rcard.action-design{
+  background:var(--deep-soft);border-color:#bfd4c6;border-left:4.5px solid var(--deep);
+}
+.rcard.action-merchant{
+  background:var(--warm-soft);border-color:var(--warm-line);border-left:4.5px solid var(--warm);
+}
+.rcard-kicker{
+  display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;
+}
+.rcard-kicker.design{color:var(--deep)}
+.rcard-kicker.merchant{color:var(--warm)}
+.rcard h4{
+  margin:0;font-size:20px;font-weight:760;line-height:1.25;letter-spacing:-.015em;
+  color:var(--ink);
+}
+.rcard.role-design h4{color:var(--deep)}
+.rcard.role-merchant h4{color:#a8561e}
+.rcard p{
+  font-size:15px;line-height:1.48;color:#465952;
+}
+.star-row{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.star-pill{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:3px 9px;border-radius:3px;font-size:13.5px;font-weight:800;
+  letter-spacing:.03em;white-space:nowrap;
+}
+.star-pill.high{background:var(--deep);color:#fff}
+.star-pill.low{background:var(--warm);color:#fff}
+.star-pill .stars{letter-spacing:1px;font-size:12px;opacity:.92}
+.action-title{
+  font-size:19.5px;font-weight:780;color:var(--ink);letter-spacing:-.015em;
+}
+.rcard.action-design .action-title{color:#153f3a}
+.rcard.action-merchant .action-title{color:#9a4c18}
+
+/* Unified Bottom Bar (exact V2 format) */
+.progress,#fullBtn{display:none}
+.bottombar{
+  position:absolute;left:36px;right:374px;bottom:10px;height:28px;
+  display:flex;align-items:center;justify-content:space-between;gap:20px;
+}
+.footnote{
+  font-size:12.5px;color:#6f7e77;letter-spacing:.01em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;
+}
+.foot-right{
+  display:flex;align-items:center;gap:10px;flex:none;
+}
+.cap-links{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:12.5px;font-weight:700;color:var(--deep);
+}
+.cap-links span{
+  padding:2px 8px;background:#eef4ef;border:1px solid #cfe0d4;border-radius:3px;
+}
+.navbtn{
+  border:1px solid #c2cec4;background:#fafaf4;border-radius:3px;color:var(--ink);
+  padding:3px 10px;font-size:12px;cursor:pointer;line-height:1.3;
+}
+.navbtn:hover{background:#dce9df}
+.progress{
+  height:3px;position:absolute;bottom:0;left:0;width:100%;background:var(--deep);
+}
+
+@media print{
+  html,body{overflow:visible;background:#fff}
+  #viewport{position:static;display:block}
+  #stage{position:static;transform:none!important;box-shadow:none;width:1600px;height:900px}
+  #fullBtn,.tabs{display:none!important}
+  @page{size:16in 9in;margin:0}
+}
+</style>
+</head>
+<body>
+<div id="viewport">
+  <main id="stage">
+    <section class="slide">
+      <!-- Top Editorial Bar -->
+      <header class="topbar">
+        <div class="title-cluster">
+          <div class="kicker-row">
+            <span class="kicker-pill">以“莘庄维璟印象城”为例</span>
+            <span class="kicker-sub">上海商业综合体更新决策台 V7.2 · 产品结构示意</span>
+          </div>
+          <div class="h1-row">
+            <h1>同一家商场，空间怎么改，适合开什么店？</h1>
+            <p class="sub">从单项目空间画像与可解释模型诊断，到分角色更新方向与行动方案</p>
+          </div>
+        </div>
+        <div class="top-right">
+          <div class="top-meta">何以聚人，何以留人？　/　产品框架</div>
+          <div class="tabs" id="roleTabs" role="tablist" aria-label="视角高亮">
+            <button class="tab active" data-role="all"><kbd>1</kbd>完整框架</button>
+            <button class="tab" data-role="design"><kbd>2</kbd>决策与设计视角</button>
+            <button class="tab" data-role="merchant"><kbd>3</kbd>店铺经营视角</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="stage-body">
+        <!-- Upper Band: 01 -> 02 -> 03 -->
+        <div class="pipe-row">
+          <!-- 01 项目画像 -->
+          <article class="step-card">
+            <div class="step-head">
+              <div class="step-title"><span class="step-num">01</span><h2>项目画像</h2></div>
+              <span class="step-tag" style="background:var(--deep-soft);color:var(--deep);border-color:#c6dacb">1 km 空间底图</span>
+            </div>
+            <p class="step-desc">选择上海 80 家商场之一，查看周边环境</p>
+            <div class="s01-body">
+              <div class="circle-map-wrap">
+                <canvas id="mallMiniMap" width="392" height="392"></canvas>
+                <span class="map-ring-label">1 km 缓冲区</span>
+              </div>
+              <div class="s01-info">
+                <div class="mall-name">莘庄维璟印象城</div>
+                <span class="mall-badge">闵行区 · 市级商业综合体</span>
+                <div class="info-list">
+                  <div class="info-item"><i></i><span>选择 <b>1 公里</b> 社区尺度范围</span></div>
+                  <div class="info-item"><i></i><span>对比 <b>21 家</b> 同级商业综合体</span></div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Arrow 01 -> 02 -->
+          <div class="pipe-arrow" aria-hidden="true">
+            <svg width="32" height="24" viewBox="0 0 32 24">
+              <line x1="2" y1="12" x2="24" y2="12" stroke="#6f877d" stroke-width="2"/>
+              <polygon points="22,6 31,12 22,18" fill="#1d524c"/>
+            </svg>
+          </div>
+
+          <!-- 02 问题识别 -->
+          <article class="step-card">
+            <div class="step-head">
+              <div class="step-title"><span class="step-num">02</span><h2>问题识别</h2></div>
+              <span class="step-tag" style="background:var(--warm-soft);color:var(--warm);border-color:var(--warm-line)">同级表现对标</span>
+            </div>
+            <p class="step-desc">分别比较周三和周六的人流密度与停留时长</p>
+            <div class="s02-body">
+              <div class="s02-headline">
+                <span class="lead">周六人流密度比同级低</span>
+                <span class="pct">18.4%</span>
+              </div>
+              <div class="s02-metrics">
+                <div class="s02-box self">
+                  <span class="lbl">本店实测</span>
+                  <div class="val">5,323 <span class="unit">人/公顷</span></div>
+                </div>
+                <div class="s02-box">
+                  <span class="lbl">同级商场中位数（n=22）</span>
+                  <div class="val">6,524 <span class="unit">人/公顷</span></div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Arrow 02 -> 03 -->
+          <div class="pipe-arrow" aria-hidden="true">
+            <svg width="32" height="24" viewBox="0 0 32 24">
+              <line x1="2" y1="12" x2="24" y2="12" stroke="#6f877d" stroke-width="2"/>
+              <polygon points="22,6 31,12 22,18" fill="#1d524c"/>
+            </svg>
+          </div>
+
+          <!-- 03 影响因素 (Updated per Requirement #2) -->
+          <article class="step-card sci">
+            <div class="step-head">
+              <div class="step-title"><span class="step-num">03</span><h2>影响因素</h2></div>
+              <span class="step-tag">同商业等级数据 × 机器学习</span>
+            </div>
+            <p class="step-desc">结合地图、<strong>同商业等级下相关数据与机器学习结果</strong>，找出值得核查的因素</p>
+            <div class="s03-body">
+              <div class="s03-topic">
+                <strong>周边 1 公里内的体育场所数量</strong>
+                <span>D2 · 1 km 高贡献关联因素</span>
+              </div>
+              <div class="comp-bars">
+                <div class="cbar-row">
+                  <span class="clbl">本店</span>
+                  <div class="ctrack"><div class="cfill self" style="width:34.2%"></div></div>
+                  <span class="cval self">26 个</span>
+                </div>
+                <div class="cbar-row">
+                  <span class="clbl">同级中位数</span>
+                  <div class="ctrack"><div class="cfill peer" style="width:100%"></div></div>
+                  <span class="cval peer">76 个</span>
+                </div>
+              </div>
+              <div class="s03-method-strip">
+                对照市级同等级分布缺口（26 vs 76）与 CatBoost + SHAP 折外归因，锁定优先核查因子。
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Orthogonal Flow Connector: 03 -> Two Roles -->
+        <div class="mid-connector" aria-hidden="true">
+          <svg viewBox="0 0 1528 52" preserveAspectRatio="none">
+            <path d="M 1272 2 L 1272 25 L 236 25 L 236 45" fill="none" stroke="#5b7870" stroke-width="2"/>
+            <polygon points="230,41 236,51 242,41" fill="#1d524c"/>
+            <rect x="572" y="12" width="386" height="24" rx="12" fill="#fbfaf6" stroke="#d0dcd2" stroke-width="1"/>
+            <text x="765" y="28" text-anchor="middle" font-size="12.5" font-weight="600" fill="#466158">基于同一诊断事实，拆解不同使用者的更新方向与行动评级</text>
+          </svg>
+        </div>
+
+        <!-- Lower Band: Two Roles -> 04 -> 05 -->
+        <div class="lower-wrap">
+          <div class="lower-heads">
+            <div class="lhead"><h3>同一项目，两种角色</h3><span class="lsub">核心追问</span></div>
+            <div></div>
+            <div class="lhead"><span class="lnum">04</span><h3>更新方向</h3><span class="lsub">策略比选</span></div>
+            <div></div>
+            <div class="lhead"><span class="lnum">05</span><h3>行动方案</h3><span class="lsub">优先级评级与核查动作</span></div>
+          </div>
+
+          <div class="role-rows">
+            <!-- Row 1: Project Decision-Maker & Designer -->
+            <div class="role-row" data-row="design">
+              <div class="rcard role-design">
+                <div class="rcard-kicker design">角色 A · 空间与街区侧</div>
+                <h4>项目决策与设计者</h4>
+                <p>商场周边哪里值得先改？</p>
+              </div>
+              <div class="pipe-arrow" aria-hidden="true">
+                <svg width="32" height="24" viewBox="0 0 32 24">
+                  <line x1="2" y1="12" x2="24" y2="12" stroke="#5f8075" stroke-width="2"/>
+                  <polygon points="22,6 31,12 22,18" fill="#1d524c"/>
+                </svg>
+              </div>
+              <div class="rcard">
+                <div class="rcard-kicker design">空间改造评估</div>
+                <h4>评估空间改造机会</h4>
+                <p>比较 9 类空间策略，也可维持现状</p>
+              </div>
+              <div class="pipe-arrow" aria-hidden="true">
+                <svg width="32" height="24" viewBox="0 0 32 24">
+                  <line x1="2" y1="12" x2="24" y2="12" stroke="#5f8075" stroke-width="2"/>
+                  <polygon points="22,6 31,12 22,18" fill="#1d524c"/>
+                </svg>
+              </div>
+              <div class="rcard action-design">
+                <div class="star-row">
+                  <span class="star-pill high">4 星 <span class="stars">★★★★☆</span></span>
+                  <span class="action-title">优先核查场馆到商场的步行路线</span>
+                </div>
+                <p>实地记录绕行、过街等待和入口不易辨认的位置。</p>
+              </div>
+            </div>
+
+            <!-- Row 2: Store Operator / Merchant -->
+            <div class="role-row" data-row="merchant">
+              <div class="rcard role-merchant">
+                <div class="rcard-kicker merchant">角色 B · 场内业态与招商侧</div>
+                <h4>店铺经营者</h4>
+                <p>周边场馆少，适合开体育店吗？</p>
+              </div>
+              <div class="pipe-arrow" aria-hidden="true">
+                <svg width="32" height="24" viewBox="0 0 32 24">
+                  <line x1="2" y1="12" x2="24" y2="12" stroke="#b5845d" stroke-width="2"/>
+                  <polygon points="22,6 31,12 22,18" fill="#c46f2c"/>
+                </svg>
+              </div>
+              <div class="rcard">
+                <div class="rcard-kicker merchant">场内业态缺口诊断</div>
+                <h4>判断场内是否缺少某类店铺</h4>
+                <p>查看 26 类业态，对比相近规模的商场</p>
+              </div>
+              <div class="pipe-arrow" aria-hidden="true">
+                <svg width="32" height="24" viewBox="0 0 32 24">
+                  <line x1="2" y1="12" x2="24" y2="12" stroke="#b5845d" stroke-width="2"/>
+                  <polygon points="22,6 31,12 22,18" fill="#c46f2c"/>
+                </svg>
+              </div>
+              <div class="rcard action-merchant">
+                <div class="star-row">
+                  <span class="star-pill low">1 星 <span class="stars">★☆☆☆☆</span></span>
+                  <span class="action-title">暂不建议新增体育运动类店铺</span>
+                </div>
+                <p>与同规模商场相比，体育品牌的数量和占比都不低。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unified Bottom Bar -->
+      <footer class="bottombar">
+        <div class="footnote">行动方案综合周三、周六的到访数据。停留时长不参与评级，星级不代表预期收益。</div>
+        <div class="foot-right">
+          <div class="cap-links">
+            <span>数据问答</span>
+            <span>模型证据</span>
+            <span>报告导出</span>
+          </div>
+          <button class="navbtn" id="fullBtn">全屏</button>
+        </div>
+      </footer>
+      <div class="progress"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const GIS = {"center": [-1287.1, 1904.43], "name": "莘庄维璟印象城", "water": "M-1135,2068 -1142,2070 -1423,1401 -1589,1106 -1583,1106 -1413,1409 -1135,2068ZM-1268,1543 -1264,1534 -1252,1538 -1240,1527 -1175,1495 -1173,1486 -1168,1492 -1163,1490 -1183,1503 -1187,1510 -1195,1510 -1202,1514 -1199,1525 -1183,1530 -1174,1541 -1172,1557 -1182,1583 -1161,1611 -1163,1627 -1175,1634 -1176,1630 -1189,1628 -1196,1623 -1206,1629 -1208,1635 -1209,1630 -1197,1619 -1186,1628 -1179,1628 -1166,1620 -1166,1611 -1186,1588 -1192,1598 -1202,1599 -1204,1610 -1208,1608 -1211,1600 -1221,1600 -1228,1594 -1224,1591 -1217,1592 -1199,1579 -1197,1585 -1193,1584 -1188,1573 -1182,1574 -1178,1570 -1178,1543 -1187,1531 -1200,1527 -1203,1514 -1220,1521 -1226,1529 -1241,1531 -1251,1541 -1268,1543ZM-1070,1696 -1070,1699 -1080,1701 -1071,1727 -1107,1654 -1106,1646 -1113,1646 -1112,1634 -1123,1628 -1129,1617 -1126,1610 -1131,1600 -1128,1592 -1120,1593 -1128,1600 -1122,1623 -1109,1633 -1111,1644 -1104,1646 -1097,1667 -1077,1660 -1095,1671 -1082,1697 -1070,1696ZM-1200,1931 -1199,1936 -1417,2041 -1383,2108 -1373,2134 -1376,2135 -1439,2009 -1569,2072 -1572,2069 -1441,2005 -1461,1963 -1484,1942 -1488,1935 -1248,1818 -1245,1824 -1297,1846 -1485,1937 -1458,1963 -1419,2039 -1200,1931ZM-937,2013 -951,1998 -950,1990 -981,1955 -978,1947 -972,1947 -967,1941 -983,1925 -996,1930 -988,1918 -995,1906 -1010,1895 -1005,1885 -997,1884 -991,1907 -973,1926 -943,1914 -979,1829 -1073,1874 -1073,1871 -978,1827 -938,1914 -971,1930 -962,1942 -974,1953 -955,1981 -940,1966 -950,1982 -937,2013ZM-731,1958 -727,1969 -1076,2064 -1075,2052 -731,1958ZM-1726,1771 -1730,1767 -1674,1744 -1534,1670 -1533,1673 -1654,1738 -1719,1766 -1726,1771ZM-1507,2183 -1562,2194 -1596,2194 -1596,2184 -1568,2185 -1529,2178 -1318,2119 -1315,2128 -1338,2136 -1313,2131 -1312,2134 -1368,2151 -1405,2154 -1507,2183ZM-1349,1581 -1348,1584 -1366,1593 -1530,1672 -1349,1581ZM-839,2705 -844,2707 -865,2660 -937,2491 -961,2455 -986,2404 -984,2363 -1026,2273 -1077,2183 -1077,2172 -1020,2273 -981,2361 -978,2372 -982,2401 -955,2456 -933,2491 -839,2705ZM-1416,1899 -1419,1900 -1490,1758 -1566,1795 -1569,1793 -1492,1754 -1620,1501 -1615,1501 -1489,1753 -1382,1703 -1487,1757 -1416,1899ZM-1151,1912 -1116,1990 -1153,1914 -1193,1934 -1195,1928 -1073,1871 -1151,1912ZM-1137,2081 -1131,2079 -1077,2172 -1077,2183 -1137,2081ZM-1201,2097 -1241,2118 -1284,2128 -1312,2134 -1313,2131 -1260,2114 -1315,2128 -1318,2119 -1075,2052 -1076,2064 -1201,2097ZM-1616,2014 -1596,2027 -1508,2171 -1511,2172 -1598,2031 -1618,2017 -1638,1986 -1645,1970 -1645,1954 -1658,1947 -1665,1928 -1653,1918 -1652,1911 -1661,1895 -1669,1869 -1689,1845 -1707,1801 -1726,1776 -1747,1759 -1770,1750 -1786,1756 -1791,1754 -1799,1730 -1798,1714 -1770,1713 -1776,1717 -1792,1715 -1797,1718 -1794,1742 -1788,1753 -1769,1748 -1748,1755 -1730,1767 -1707,1795 -1686,1846 -1669,1863 -1658,1895 -1650,1907 -1649,1919 -1662,1930 -1654,1947 -1642,1953 -1642,1970 -1616,2014Z", "green": "M-1274,1532 -1167,1481 -1030,1770 -1101,1784 -1156,1704 -1139,1695 -1144,1685 -1162,1692 -1193,1673 -1274,1532ZM-1049,1886 -989,1857 -924,1995 -959,2011 -1000,1927 -1016,1937 -1049,1886ZM-1274,1532 -1167,1481 -1030,1770 -1101,1784 -1156,1704 -1139,1695 -1144,1685 -1162,1692 -1193,1673 -1274,1532ZM-1049,1886 -989,1857 -924,1995 -959,2011 -1000,1927 -1016,1937 -1049,1886ZM-1234,1600 -1212,1599 -1203,1609 -1186,1588 -1166,1620 -1184,1628 -1197,1619 -1209,1630 -1204,1652 -1234,1600ZM-951,1918 -975,1926 -997,1884 -1010,1893 -988,1918 -996,1930 -983,1925 -967,1941 -981,1955 -939,2014 -956,2019 -998,1927 -1019,1934 -1047,1890 -980,1858 -951,1918ZM-1070,1667 -1070,1696 -1082,1697 -1095,1671 -1077,1660 -1097,1667 -1123,1618 -1097,1613 -1070,1667ZM-1204,1652 -1126,1619 -1071,1727 -1071,1746 -1109,1761 -1119,1756 -1137,1728 -1154,1730 -1204,1652Z", "road": "M-1823,1558 -1744,1710 -1459,2171M-1433,2209 -1728,1731 -1820,1557M-1038,1732 -996,1822M-1072,1658 -1038,1732M-1073,1657 -1072,1658M-1096,1608 -1073,1657M-1069,1655 -1092,1606M-1068,1656 -1069,1655M-1034,1730 -1068,1656M-992,1820 -1034,1730M-1459,2171 -1427,2235 -1403,2335", "street": "M-1194,2553 -1362,2076M-1428,1724 -1441,1700M-1177,1704 -1269,1746M-1369,1663 -1388,1674M-1464,1803 -1431,1780 -1333,1732M-1266,1752 -1174,1709M-1125,1790 -1130,1845 -1114,1889M-1116,2173 -1094,2156M-1126,2165 -1107,2199M-1364,2076 -1196,2553M-1045,2043 -1041,2056M-1042,2042 -1101,1911M-1114,1889 -1112,1894M-1109,1893 -1111,1888M-1038,2055 -1042,2042M-1111,1888 -1127,1852 -1125,1790M-1104,1912 -1045,2043M-1104,1912 -1142,1931M-985,1855 -1045,1885M-1396,2026 -1392,2031M-1392,2031 -1364,2076M-1532,1667 -1473,1638M-1454,1959 -1420,1998M-1362,2076 -1390,2029M-1452,1958 -1476,1933M-1482,1930 -1478,1934M-1476,1933 -1480,1929M-1390,2029 -1393,2025M-1439,1852 -1377,1822M-1504,1731 -1584,1770M-1388,1674 -1368,1666M-1271,1546 -1212,1648M-1197,2031 -1173,2077M-1333,2152 -1336,2153M-1325,2175 -1148,2121M-1094,2156 -1088,2152M-1535,2008 -1500,1981M-1545,2015 -1535,2008M-1543,2121 -1591,2145 -1662,2145M-1480,2088 -1506,2101M-1323,1643 -1367,1662M-1365,1665 -1323,1644M-1648,1724 -1536,1669M-1346,1961 -1299,1938M-1226,2053 -1254,2083 -1319,2102M-1327,2075 -1344,2023M-1333,2053 -1288,2042 -1266,2018M-1366,1972 -1419,1996M-1354,1999 -1366,1972M-1234,1968 -1266,1984M-1344,2023 -1451,2074M-1239,1842 -1230,1838M-1457,1961 -1454,1959M-1462,1963 -1457,1961M-1174,1709 -1125,1790M-1148,2121 -1126,2165M-1173,2077 -1166,2090M-1241,1950 -1238,1956M-1279,1864 -1241,1950M-1289,1839 -1287,1844M-1353,1694 -1317,1776M-1356,1688 -1353,1694M-1399,1612 -1368,1666M-1553,2021 -1545,2015M-1584,2042 -1553,2021M-1579,2039 -1580,2028 -1562,2023 -1549,2011M-1550,2010 -1566,2022 -1581,2025 -1581,2040M-1506,2101 -1539,2119M-1539,2119 -1543,2121M-1344,2023 -1350,2007M-1350,2007 -1354,1999M-1281,1968 -1299,1938M-1274,1974 -1281,1968M-1193,1956 -1231,1967M-1184,1951 -1193,1956M-1112,2110 -1030,2084M-1121,2112 -1112,2110M-1317,1776 -1275,1756M-1275,1756 -1266,1752M-1278,1750 -1316,1769M-1269,1746 -1278,1750M-1316,1641 -1291,1627M-1323,1644 -1316,1641M-1291,1627 -1316,1640M-1316,1640 -1323,1643M-1377,1822 -1426,1727M-1426,1727 -1428,1724M-1472,1641 -1473,1638M-1470,1645 -1472,1641M-1536,1669 -1532,1667M-1388,1674 -1441,1700M-1501,1729 -1504,1731M-1539,1853 -1467,1804M-1467,1804 -1464,1803M-1516,1889 -1513,1888M-1443,1854 -1439,1852M-1480,1929 -1513,1888M-1513,1888 -1443,1854M-1528,1870 -1482,1930M-1163,2089 -1170,2077M-1196,2031 -1231,1967M-1236,1955 -1239,1950M-1239,1950 -1276,1863M-1285,1843 -1287,1838M-1287,1838 -1308,1790M-1351,1692 -1354,1686M-1367,1662 -1397,1611M-1132,2149 -1109,2189M-1393,2025 -1419,1996M-1419,1996 -1420,1998M-1363,1919 -1354,1915M-1346,1961 -1366,1972M-1366,1972 -1387,1930M-1420,1998 -1396,2026M-1299,1938 -1255,1918M-1299,1938 -1313,1906M-1319,1896 -1279,1864M-1313,1906 -1319,1896M-1234,1968 -1197,2031M-1238,1956 -1234,1968M-1287,1844 -1279,1864M-1276,1863 -1239,1842M-1451,2074 -1480,2088M-1500,1981 -1462,1963M-1266,2018 -1266,1984M-1197,2031 -1214,2042M-1030,2084 -1014,2127M-1088,2152 -1054,2140M-1276,1863 -1285,1843M-1279,1864 -1276,1863M-1212,1648 -1207,1654M-1166,2090 -1148,2121M-1148,2121 -1145,2120M-1041,2056 -1030,2084M-1030,2084 -1028,2083M-1145,2120 -1121,2112M-1145,2120 -1163,2089M-1116,2173 -1145,2120M-1054,2140 -1040,2135M-1040,2135 -1014,2127M-1013,2127 -1028,2083M-1028,2083 -1038,2055M-1319,2102 -1327,2075M-1319,2102 -1348,2110M-1214,2042 -1226,2053M-1513,1888 -1584,1770M-1586,1771 -1528,1870M-1177,1704 -1174,1709M-1317,1776 -1310,1791M-1368,1666 -1356,1688M-1308,1790 -1316,1769M-1266,1984 -1274,1974M-1310,1791 -1289,1839M-1310,1791 -1308,1790M-1377,1822 -1310,1791M-1441,1700 -1470,1645M-1441,1700 -1501,1729M-1367,1662 -1369,1663M-1354,1686 -1365,1665M-1316,1769 -1351,1692M-1316,1769 -1319,1771M-1207,1654 -1177,1704M-1107,2189 -1116,2173M-1452,1958 -1387,1930M-1419,1996 -1452,1958M-1170,2077 -1196,2031M-1325,2175 -1333,2152M-1336,2153 -1328,2176M-1387,1930 -1363,1919M-1354,1915 -1319,1896M-1230,1838 -1150,1795 -1125,1790M-1365,1665 -1367,1662M-1368,1666 -1365,1665M-1112,1894 -1104,1912M-1101,1911 -1104,1912M-1231,1967 -1236,1955M-1231,1967 -1234,1968M-1045,1885 -1101,1911M-1101,1911 -1109,1893M-1125,1790 -949,1763M-1454,1959 -1452,1958M-1478,1934 -1454,1959M-1473,1638 -1404,1604M-1473,1638 -1501,1585M-1146,1933 -1184,1951M-1142,1931 -1146,1933", "d2_grids": [[-1106.9, 1839.2, 1], [-1285.6, 1879.9, 3], [-1168.7, 1872.8, 1], [-1328.5, 1827.1, 6], [-1448.4, 1853.0, 1], [-1285.6, 1908.4, 7], [-1294.3, 1820.1, 2], [-1383.2, 1949.1, 1], [-1331.3, 1779.3, 3], [-1357.1, 1850.5, 1], [-1095.6, 1864.1, 1], [-1112.4, 1875.0, 1], [-1269.8, 2083.1, 1], [-1366.1, 1759.1, 2], [-1113.5, 1994.6, 1], [-1346.0, 1748.0, 1], [-1325.5, 2061.1, 1], [-1342.9, 1933.5, 1]]};
+
+const stage = document.getElementById('stage');
+function sizeStage(){
+  const s = Math.min(innerWidth / 1600, innerHeight / 900);
+  stage.style.transform = 'translate(-50%,-50%) scale(' + s + ')';
+}
+addEventListener('resize', sizeStage);
+sizeStage();
+document.getElementById('fullBtn').onclick = () =>
+  document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+
+// Interactive role highlight (defaults to 'all' — complete PPT without clicking)
+function setRole(role){
+  document.querySelectorAll('#roleTabs .tab').forEach(b => b.classList.toggle('active', b.dataset.role === role));
+  document.querySelectorAll('.role-row').forEach(r => {
+    r.classList.toggle('dim', role !== 'all' && r.dataset.row !== role);
+  });
+}
+document.getElementById('roleTabs').onclick = e => {
+  const b = e.target.closest('[data-role]');
+  if (b) setRole(b.dataset.role);
+};
+document.addEventListener('keydown', e => {
+  if (e.key === '1') setRole('all');
+  else if (e.key === '2') setRole('design');
+  else if (e.key === '3') setRole('merchant');
+  else if (e.key.toLowerCase() === 'f') document.getElementById('fullBtn').click();
+});
+
+// Draw authentic 1 km GIS circular map for Xinzhuang Vijing Impression City
+(function drawMiniMap(){
+  const c = document.getElementById('mallMiniMap');
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  const [cx, cy] = GIS.center;
+  const rKm = 200; // 1 km in data.json projection units
+  const span = 245; // slightly larger than 1 km so the dashed ring sits cleanly inside circle
+  const s = (W / 2) / span;
+  const tx = W / 2 - cx * s, ty = H / 2 - cy * s;
+
+  ctx.fillStyle = '#f3f5ee';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.setTransform(s, 0, 0, s, tx, ty);
+
+  const drawP = (str, fill, stroke, lw) => {
+    if (!str) return;
+    const p = new Path2D(str);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(p, 'evenodd'); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw / s; ctx.stroke(p); }
+  };
+
+  // Base geographic layers
+  drawP(GIS.green, '#cde0c8', null, 0);
+  drawP(GIS.water, '#bdd7e3', null, 0);
+  drawP(GIS.street, null, '#d7dfd4', 1.1);
+  drawP(GIS.road, null, '#a9b8ad', 2.2);
+
+  // Subtle 1 km buffer wash
+  ctx.beginPath();
+  ctx.arc(cx, cy, rKm, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(29, 82, 76, 0.05)';
+  ctx.fill();
+
+  // D2 sports destination 250 m grids inside 1 km
+  for (const pt of (GIS.d2_grids || [])) {
+    const [gx, gy, cnt] = pt;
+    const rad = Math.max(4.5, Math.min(11, 3.5 + Math.sqrt(cnt) * 3.2)) / s;
+    ctx.beginPath();
+    ctx.arc(gx, gy, rad, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(45, 94, 130, 0.72)';
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.2 / s;
+    ctx.stroke();
+  }
+
+  // 1 km dashed ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, rKm, 0, Math.PI * 2);
+  ctx.strokeStyle = '#bd6647';
+  ctx.lineWidth = 2.4 / s;
+  ctx.setLineDash([8 / s, 6 / s]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Mall center marker
+  ctx.beginPath();
+  ctx.arc(cx, cy, 13 / s, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(189, 102, 71, 0.22)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx, cy, 7 / s, 0, Math.PI * 2);
+  ctx.fillStyle = '#bd6647';
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2.2 / s;
+  ctx.stroke();
+
+  ctx.restore();
+})();
+</script>
+</body>
+</html>
