@@ -1,5 +1,5 @@
 # 何以聚人，何以留人？
-城市分析技术 · 上海商业综合体双尺度空间活力研究（22 页合并交互汇报）。
+城市分析技术 · 上海商业综合体双尺度空间活力研究（24 页合并交互汇报）。
 
 ## 开发预览
 依赖：Python 3 与 Node.js。无需额外 Python/Node 依赖。
@@ -9,7 +9,8 @@
 
 ## 源码结构
 - `src/shell.html`：共用样式、前置叙事 01–10 页、研究页模板。
-- `src/app.js`：研究页 11–27 的交互以及共同导航。
+- `src/app.js`：研究页 12–22 的交互以及共同导航。
+- `src/product/`：第 23 页产品原理框架 V2、第 24 页莘庄维璟印象城案例；两页在构建时嵌入。
 - `assets/photos/`：20 张图片。
 - `assets/deck-data.json.gz`：原汇报内嵌数据与 28 幅研究图件。
 - `src/build.py`：自动生成完全离线的 HTML（`dist/index.html`）；`python src/build.py --online` 生成按需加载版（须通过 HTTP 访问）。

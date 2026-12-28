@@ -3,6 +3,7 @@ from pathlib import Path
 import argparse
 import base64
 import gzip
+import html
 import json
 import re
 import shutil
@@ -22,7 +23,7 @@ def encode(raw):
 def build(online=False):
     shell = (SRC / 'shell.html').read_text('utf8')
     app = (SRC / 'app.js').read_text('utf8')
-    for tag in ('__APP__', '__IMAGES__', '__DATA__'):
+    for tag in ('__APP__', '__IMAGES__', '__DATA__', '__PRODUCTS__'):
         if shell.count(tag) != 1:
             raise ValueError('模板占位符必须唯一：' + tag)
     files = sorted(IMAGES.glob('*.jpg'))
@@ -47,6 +48,18 @@ def build(online=False):
     subprocess.run([node, '--check', str(SRC / 'app.js')], check=True)
     full_js = template.rsplit('<script>', 1)[1].split('</script>', 1)[0]
     subprocess.run([node, '--check', '-'], input=full_js.encode('utf8'), check=True)
+    # Preserve each standalone document's CSS/JS scope in both build modes.
+    products = []
+    for name, title in [('framework', '更新决策台 · 产品原理框架 V2'),
+                        ('case', '莘庄维璟印象城 · 空间怎么改，适合开什么店？')]:
+        doc = (SRC / 'product' / (name + '.html')).read_text('utf8')
+        if re.search(r'https?://|@import\b|\bfetch\s*\(|\bXMLHttpRequest\b', doc, re.I):
+            raise ValueError('产品页有外部引用：' + name)
+        for code in re.findall(r'<script>(.*?)</script>', doc, re.S):
+            subprocess.run([node, '--check', '-'], input=code.encode('utf8'), check=True)
+        products.append(f'<section class="slide product" id="product-{name}">'
+                        f'<iframe title="{title}" srcdoc="{html.escape(doc)}"></iframe></section>')
+    template = template.replace('__PRODUCTS__', '\n'.join(products))
     compressed = DATA.read_bytes()
     raw = gzip.decompress(compressed)
     figures = json.loads(raw)['figures']

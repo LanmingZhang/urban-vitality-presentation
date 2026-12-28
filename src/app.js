@@ -13,20 +13,41 @@ const pages=[...slides.querySelectorAll(':scope > .slide')];
 const research=pages.slice(1+introPages.length);
 const rendered=new Set();
 if(pages.length!==introPages.length+titles.length || research.map(p=>p.id).join(',')!==[1,2,4,5,6,7,8,9,10,11,13].map(i=>'s'+i).join(',')) throw Error('页序不符');
-function tocPart(title,list,offset){
+// Append the two product pages after validating the original research order.
+const products=[...$('productSlides').content.querySelectorAll('.product')];
+const productStart=pages.length;
+for(const page of products){
+  const frame=page.querySelector('iframe');
+  // Keep slide navigation working when focus moves into a product page.
+  frame.addEventListener('load',()=>{
+    frame.contentDocument.addEventListener('keydown',e=>{
+      if(e.currentTarget.querySelector('dialog[open]'))return;
+      if(['ArrowRight','ArrowLeft','ArrowDown','ArrowUp','PageDown','PageUp','Home','End','Escape',' ','f','F'].includes(e.key)){
+        handleDeckKey(e);
+        // Leave Space to the focused report button unless the deck handled it.
+        if(e.defaultPrevented)e.stopImmediatePropagation();
+      }
+    },true);
+  });
+  pages.push(page);
+  slides.append(page);
+}
+function tocPart(title,list,offset,numberResearch=false){
   return '<h3>'+title+'</h3><div class="toc-grid">'+list.map((s,k)=>{
     const i=offset+k, no=String(i+1).padStart(2,'0');
-    return `<button class="toc-item" data-slide="${i}"><span class="tnum">${no}${offset?' · P'+String(k+1).padStart(2,'0'):''}</span><span>${esc(s)}</span></button>`;
+    return `<button class="toc-item" data-slide="${i}"><span class="tnum">${no}${numberResearch?' · P'+String(k+1).padStart(2,'0'):''}</span><span>${esc(s)}</span></button>`;
   }).join('')+'</div>';
 }
 $('tocGrid').innerHTML=tocPart('第一部分 · 封面、问题引入与研究框架（01–11）',
   [titles[0],...introPages.map(p=>p.querySelector('h1').textContent)],0)+
-  tocPart('第二部分 · 实证研究与空间机制（12–22｜P01–P11）',titles.slice(1),pages.indexOf(research[0]));
+  tocPart('第二部分 · 实证研究与空间机制（12–22｜P01–P11）',titles.slice(1),pages.indexOf(research[0]),true)+
+  tocPart('第三部分 · 产品原理与案例（23–24）',products.map(p=>p.querySelector('iframe').title),productStart);
 const links=[...$('tocGrid').querySelectorAll('.toc-item')];
 function go(i){
   i=Math.max(0,Math.min(pages.length-1,i));
   if(summaryDialog.open) summaryDialog.close();
   closeZoom();intro.close();$('toc').classList.remove('open');$('brandModal').classList.remove('open');
+  if(state.slide!==i)pages[state.slide]?.querySelector('iframe')?.contentDocument?.querySelector('dialog[open]')?.close();
   state.slide=i;
   pages.forEach((p,n)=>{
     p.classList.toggle('active',i===n);
@@ -48,7 +69,7 @@ function route(){
     go(pages.indexOf($('s11')));
     return;
   }
-  go([23,24,26,27].includes(number)?pages.length-1:number<=pages.length?number-1:0);
+  go(number<=pages.length?number-1:[26,27].includes(number)?pages.indexOf($('s13')):0);
 }
 window.addEventListener('hashchange',route);
 $('prevBtn').onclick=()=>go(state.slide-1);
@@ -309,10 +330,17 @@ slides.addEventListener('click',e=>{
 });
 
 // Keyboard shortcuts: navigation + per-slide 1..5 tab switching
-document.addEventListener('keydown',e=>{
+document.addEventListener('keydown',handleDeckKey);
+function handleDeckKey(e){
   if(summaryDialog.open||e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
   const overlay=[zoomBox,$('photoZoom'),$('brandModal'),$('toc')].find(el=>el.id==='photoZoom'?!el.hidden:el.classList.contains('open'));
   const slide=pages[state.slide];
+  const product=slide.querySelector('iframe');
+  if(!overlay && product && /^[0-3ps]$/i.test(e.key)){
+    product.contentDocument.dispatchEvent(new KeyboardEvent('keydown',{key:e.key,bubbles:true}));
+    e.preventDefault();
+    return;
+  }
   if(!overlay && slide.classList.contains('mechanism') && studyResults.shortcut(slide,e.key)){
     e.preventDefault();
     return;
@@ -348,7 +376,7 @@ document.addEventListener('keydown',e=>{
       pages[state.slide].querySelectorAll('.topbar .tabs .tab')[+e.key-1]?.click();
   }
   e.preventDefault();
-});
+}
 // GIS & Canvas Helpers
 function fitExtent(ms){const xs=ms.map(m=>m.xy[0]),ys=ms.map(m=>m.xy[1]);return [Math.min(...xs)-800,Math.min(...ys)-800,Math.max(...xs)+800,Math.max(...ys)+800]}
 const range80=fitExtent(D.study), rangeRef=fitExtent(allPos);
