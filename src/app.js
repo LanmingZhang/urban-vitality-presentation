@@ -6,26 +6,33 @@ addEventListener('resize',sizeStage);
 sizeStage();
 
 const deckFont=getComputedStyle(document.body).fontFamily;
-// Keep research IDs stable for the existing maps, figures and keyboard controls.
-slides.prepend($('s0'));
-const introPages=[...slides.querySelectorAll(':scope > .pre-slide')];
-const pages=[...slides.querySelectorAll(':scope > .slide')];
-const research=pages.slice(1+introPages.length);
+const PRE_COUNT = 10;
+// 研究图索引保持不变，展示顺序由文案中的 original 对应。
+const original32=[...slides.querySelectorAll(':scope > .slide')];
+const manuscript32=__EDITABLE_PAGES__;
+const text32=manuscript32.flatMap((c,j)=>c.rows.map(row=>({...row,chapter:j})));
+if(original32.length!==24||text32.length!==28)throw Error('源页数不匹配');
 const rendered=new Set();
-if(pages.length!==introPages.length+titles.length || research.some((p,i)=>p.id!=='s'+(i<2?i+1:i+2))) throw Error('页序不符');
-function tocPart(title,list,offset){
-  return '<h3>'+title+'</h3><div class="toc-grid">'+list.map((s,k)=>{
-    const i=offset+k, no=String(i+1).padStart(2,'0');
-    return `<button class="toc-item" data-slide="${i}"><span class="tnum">${no}${offset?' · P'+String(k+1).padStart(2,'0'):''}</span><span>${esc(s)}</span></button>`;
-  }).join('')+'</div>';
-}
-$('tocGrid').innerHTML=tocPart('第一部分 · 封面、问题引入与研究框架（01–11）',
-  [titles[0],...introPages.map(p=>p.querySelector('h1').textContent)],0)+
-  tocPart('第二部分 · 实证研究与空间机制（12–23｜P01–P12）',titles.slice(1),pages.indexOf(research[0]));
+const pages=text32.map(row=>{
+ let p=row.original?original32[row.original-1]:null;
+ if(!p){
+  p=document.createElement('section');p.className='slide fresh32';p.id='added'+row.slot;
+  p.innerHTML=topbar('',row.title,'')+'<div class="content32"></div>';
+ }
+ if(p.classList.contains('mechanism'))p.querySelector('header').innerHTML='<h1></h1>';
+ p.dataset.page=row.n;p.setAttribute('aria-label',row.n+' '+row.title);slides.appendChild(p);return p;
+});
+const studyIndex32=pages.map(p=>original32.indexOf(p)-PRE_COUNT);
+$('tocGrid').innerHTML=manuscript32.map(c=>'<div class="tocGroup32"><h3>'+c.k+'　'+c.title+'</h3><div class="toc-grid">'+c.rows.map(r=>'<button class="toc-item '+(r.summary?'isrecap':'')+'" data-slide="'+(r.n-1)+'"><span class="tnum">'+String(r.n).padStart(2,'0')+'</span><span>'+esc(r.title.replace(/第.章结论　/,''))+'</span></button>').join('')+'</div></div>').join('');
 const links=[...$('tocGrid').querySelectorAll('.toc-item')];
+
+
 function go(i){
+  if(!findingsPage.hidden)toggleFindings(false);
+  const jOpen=startsV.indexOf(i+1);
+  const forward=state.slide===i-1;
+  closeOpening();
   i=Math.max(0,Math.min(pages.length-1,i));
-  if(summaryDialog.open) summaryDialog.close();
   closeZoom();intro.close();$('toc').classList.remove('open');$('brandModal').classList.remove('open');
   state.slide=i;
   pages.forEach((p,n)=>{
@@ -38,21 +45,17 @@ function go(i){
   $('nextBtn').disabled=i===pages.length-1;
   $('progress').style.width=((i+1)/pages.length*100)+'%';
   if(location.hash!=='#'+(i+1)) history.replaceState(null,'','#'+(i+1));
-  if(pages[i].id.startsWith('s')) renderStudy(Number(pages[i].id.slice(1)));
-}
-function route(){
-  const number=/^#[1-9]\d*$/.test(location.hash)?Number(location.hash.slice(1)):1;
-  // Old links to the Saturday grade and matrix slides still open the same data.
-  if(number===25||number===26){
-    state.studyDays[number-24]=1;
-    go(pages.indexOf($(number===25?'s11':'s12')));
-    return;
+  if(pages[i].classList.contains('pairModeV')){
+   const g='ABCD'[i-15];state.mall='31470';state.compare='32705';state.scale=1;state.metrics[g]=g+'1';delete state.views[g];state.localOnly[g]=false;
   }
-  go(number===27||number===24?pages.length-1:number<=pages.length?number-1:0);
+  if(studyIndex32[i]>=0)renderStudy(studyIndex32[i]);
+  refresh5();
+  if(openingsOn&&jOpen>=0&&forward)showOpening(jOpen);
 }
+function route(){const n=Number(location.hash.slice(1));go(Number.isInteger(n)&&n>=1&&n<=pages.length?n-1:0)}
 window.addEventListener('hashchange',route);
 $('prevBtn').onclick=()=>go(state.slide-1);
-$('nextBtn').onclick=()=>go(state.slide+1);
+$('nextBtn').onclick=()=>{if(opener.hidden)go(state.slide+1);else closeOpening()};
 $('fullBtn').onclick=async()=>{
   try{if(document.fullscreenElement) await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
   catch{$('fullBtn').title='无法切换全屏，可用 F11'}
@@ -71,7 +74,7 @@ function setFoot(i,text){
 const intro = (()=>{
   const zoom=document.getElementById('photoZoom');
   const $=(q,root=document)=>root.querySelector(q);
-  const all=(q,root)=>root ? [...root.querySelectorAll(q)] : introPages.flatMap(p=>[...p.querySelectorAll(q)]);
+  const all=(q,root)=>root ? [...root.querySelectorAll(q)] : original32.slice(0,PRE_COUNT).flatMap(p=>[...p.querySelectorAll(q)]);
   const images = JSON.parse($('#images').textContent);
   all('[data-photo]').forEach(img => { img.src = images[img.dataset.photo]; });
   $('#images').remove();
@@ -101,7 +104,7 @@ const intro = (()=>{
     $('p',zoom).textContent = pair ? all('.dx span',box).slice(1).map(s => s.textContent).join(' ') : ($('p',box)?.innerText || '').replace(/\n/g,' · ');
     $('p',zoom).hidden = !$('p',zoom).textContent;
     if (box.closest('.costs')) {
-      $('p',zoom).textContent += '。更新投入大、周期长，动工前需要先辨别问题在街区、建筑还是场内经营。';
+      $('p',zoom).textContent += '。案例照片用于说明上海存量商业的更新背景。';
     }
     other.hidden = !pair;
     if (pair) {
@@ -211,7 +214,7 @@ const intro = (()=>{
     };
   }
   rail.forEach((b,i)=>{
-    const dest=pages.indexOf(document.getElementById(['s1','s4','s8','s10','s12','s13'][i]));
+    const dest=[11,15,19,22,24,26][i];
     b.title=`双击跳至第 ${dest+1} 页`;
     b.ondblclick=()=>{locked=null;highlight(null);go(dest)};
   });
@@ -310,7 +313,10 @@ slides.addEventListener('click',e=>{
 
 // Keyboard shortcuts: navigation + per-slide 1..5 tab switching
 document.addEventListener('keydown',e=>{
-  if(summaryDialog.open||e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(summaryDialog.open)return;
+  if(pages[state.slide].id==="s1"&&state.heat!=="概览"&&e.key==="Escape"){$("heatChoices").firstElementChild.click();return}
+  if(!findingsPage.hidden && e.key==="Escape"){toggleFindings(false);e.preventDefault();return}
+  if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
   const overlay=[zoomBox,$('photoZoom'),$('brandModal'),$('toc')].find(el=>el.id==='photoZoom'?!el.hidden:el.classList.contains('open'));
   const slide=pages[state.slide];
   if(!overlay && slide.classList.contains('mechanism') && studyResults.shortcut(slide,e.key)){
@@ -323,7 +329,7 @@ document.addEventListener('keydown',e=>{
     else if(overlay===$('photoZoom'))intro.close();
     else if(overlay===$('brandModal'))$('closeBm').click();
     else if(overlay===$('toc'))$('closeToc').click();
-    else if(slide.id==='pre10' && intro.unlock())return;
+    else if(pages[state.slide]===original32[9] && intro.unlock())return;
     else if(document.fullscreenElement)document.exitFullscreen();
     return;
   }
@@ -338,7 +344,7 @@ document.addEventListener('keydown',e=>{
   if(e.target.closest('input,select,textarea,[contenteditable=true]'))return;
   if(e.key===' ' && e.target.closest('button,[role=button],[role=slider],a[href]'))return;
   switch(e.key){
-    case 'ArrowRight':case 'ArrowDown':case 'PageDown':case ' ':go(state.slide+1);break;
+    case 'ArrowRight':case 'ArrowDown':case 'PageDown':case ' ':if(opener.hidden)go(state.slide+1);else closeOpening();break;
     case 'ArrowLeft':case 'ArrowUp':case 'PageUp':go(state.slide-1);break;
     case 'Home':go(0);break;
     case 'End':go(pages.length-1);break;
@@ -372,7 +378,7 @@ function hide(id){if($(id))$(id).style.display='none'}
 function nearest(ms,t,p,r=9){let best=null,ds=r*r;for(const m of ms){let[x,y]=t.to(m.xy),d=(x-p[0])**2+(y-p[1])**2;if(d<ds){ds=d;best=m}}return best}
 
 function drawBase(c,bounds,kind='',extra='',centers=[],radius=0){
-  const ctx=clean(c),t=mapTransform(c,bounds);
+  if(c.id!=='checkMap32'&&c.clientWidth&&c.clientHeight){c.width=c.clientWidth;c.height=c.clientHeight;}const ctx=clean(c),t=mapTransform(c,bounds);
   ctx.fillStyle='#e6ede6';ctx.fillRect(0,0,c.width,c.height);
   ctx.setTransform(t.s,0,0,t.s,t.tx,t.ty);
   for(const d of D.districts) drawPath(ctx,d.path,'#f6f7ef','#bacac0',1/t.s);
@@ -426,7 +432,17 @@ function drawCover(){
 // P2 Similarity Matrix & Histograms
 const heatRefs=D.reference.slice().sort((a,b)=>(a.district+a.name).localeCompare(b.district+b.name,'zh'));
 function similarity(a,b){return a.reduce((s,v,i)=>s+Math.min(v,b[i]||0),0)}
+state.heat='概览';
 function heatDraw(){
+  const show=state.heat==='概览';
+  $('overlapSummary').hidden=!show;
+  $('s1').querySelector('.p2-grid').hidden=show;
+  $('heatChoices').querySelectorAll('[data-heat]').forEach(b=>{
+    b.classList.toggle('active',b.dataset.heat===state.heat);
+    b.setAttribute('aria-pressed',String(b.dataset.heat===state.heat));
+  });
+  if(show)return;
+  $('heatInfo').textContent='将鼠标移至矩阵，查看两座商场的业态重合度。';
   const c=$('heat'),ctx=c.getContext('2d'),a=state.heat==='一级'?'primary':'secondary',n=heatRefs.length,img=ctx.createImageData(n,n);
   for(let i=0;i<n;i++)for(let j=0;j<n;j++){
     const v=similarity(heatRefs[i][a],heatRefs[j][a]),p=(i*n+j)*4;
@@ -434,7 +450,7 @@ function heatDraw(){
     img.data.set([...col,255],p);
   }
   ctx.putImageData(img,0,0);
-  $('heatChoices').querySelectorAll('[data-heat]').forEach(b=>b.classList.toggle('active',b.dataset.heat===state.heat));
+
 }
 $('heatChoices').onclick=e=>{const b=e.target.closest('[data-heat]');if(b){state.heat=b.dataset.heat;heatDraw()}};
 $('heat').onmousemove=e=>{
@@ -482,6 +498,30 @@ function brandRender(){
 }
 $('brandBars').onclick=e=>{const b=e.target.closest('[data-brand]');if(b){state.brand=b.dataset.brand;brandRender()}};
 $('brandZoom').onclick=()=>{brandBounds=brandBounds===rangeRef?worldExtent:rangeRef;brandRender()};
+
+// Scatter Axes Helper (P4)
+function scatterAxes(c,xlabel,ylabel,xlim,ylim){
+  const ctx=clean(c),W=c.width,H=c.height,pad={l:80,r:24,t:24,b:52};
+  const xx=x=>pad.l+(x-xlim[0])/(xlim[1]-xlim[0])*(W-pad.l-pad.r);
+  const yy=y=>H-pad.b-(y-ylim[0])/(ylim[1]-ylim[0])*(H-pad.t-pad.b);
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  ctx.font='13.5px '+deckFont;ctx.textAlign='center';ctx.fillStyle='#637469';
+  for(let i=0;i<=5;i++){
+    const v=xlim[0]+(xlim[1]-xlim[0])*i/5,x=xx(v);
+    ctx.strokeStyle='#e5eae4';ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,H-pad.b);ctx.stroke();
+    ctx.fillText(nfmt(v,Math.abs(xlim[1]-xlim[0])<4?1:0),x,H-pad.b+20);
+  }
+  ctx.textAlign='right';
+  for(let i=0;i<=4;i++){
+    const v=ylim[0]+(ylim[1]-ylim[0])*i/4,y=yy(v);
+    ctx.strokeStyle='#e5eae4';ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();
+    ctx.fillText(nfmt(v,Math.abs(ylim[1]-ylim[0])<4?1:0),pad.l-9,y+4);
+  }
+  ctx.textAlign='center';ctx.fillStyle='#41574e';ctx.font='14px '+deckFont;
+  ctx.fillText(xlabel,(W+pad.l-pad.r)/2,H-10);
+  ctx.save();ctx.translate(18,(H-pad.b+pad.t)/2);ctx.rotate(-Math.PI/2);ctx.fillText(ylabel,0,0);ctx.restore();
+  return {ctx,xx,yy,pad};
+}
 
 // P5-P8 ABCD Maps
 function getMapItems(g,f){return (g==='A'&&(f==='A1'||f.startsWith('P')||f.startsWith('S')))?allPos:D.study}
@@ -543,7 +583,7 @@ function setMapDetail(g,m,f){
     h+='<div style="margin-top:2px"><button class="chip sel" id="openBrandModalBtn" style="width:100%">查看楼层品牌明细（'+bd.length+' 个品牌）↗</button></div>';
     h+='<div style="margin-top:auto;display:flex;flex-direction:column;gap:5px"><div class="tiny" style="font-weight:700;color:var(--ink)">双商场重合度对比</div><div class="pair"><select id="compareMall" aria-label="比较商场">'+D.reference.slice().sort((a,b)=>a.name.localeCompare(b.name,'zh')).map(x=>'<option value="'+esc(x.pid)+'" '+(state.compare===x.pid?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select><button class="chip" id="compareNow">对比</button></div><div id="pairResult" class="pair-box"></div></div>';
   }else if(g==='B'){
-    const desc=f==='B6'?'入口数据为候选门点，非完整实地核查。':f==='B5'?'建筑轮廓为原资料估算形态，三维高度作视觉放大。':f==='B3'?'圆点面积与色彩深浅共同表达估算容积率，非建筑实际高度。':f==='B2'?'B2 表示项目范围面积，不等于商业总建筑面积。':'圆点面积按商业建筑面积比例编码。';
+    const desc=f==='B6'?'入口数据为候选门点，非完整实地核查。':f==='B5'?'建筑轮廓为原资料估算形态，三维高度作视觉放大。':f==='B3'?'圆点面积与色彩深浅共同表达估算容积率，非建筑实际高度。':f==='B2'?'B2 表示按项目边界计算的面积。':'圆点面积按商业建筑面积比例编码。';
     h+='<p style="margin-top:6px;color:#384b44">'+desc+'</p>';
   }else if(g==='C'||g==='D'){
     const radius=state.scale*200;
@@ -661,7 +701,8 @@ function renderMap(g,refresh=true){
     hits.push(hObj);
     if(m.pid===selPid) selHit=hObj;
   }
-  if(selHit){
+  if(c.closest('.pairModeV'))markPairV(ctx,c,hits);
+  else if(selHit){
     const {m,x,y,height,r}=selHit;
     ctx.beginPath();ctx.arc(x,y,Math.max(r+5,13),0,Math.PI*2);ctx.strokeStyle=local?'#bd1635':'#182f27';ctx.lineWidth=local?3:2;ctx.stroke();
     ctx.font='bold 14.5px '+deckFont;
@@ -738,7 +779,7 @@ function renderMap(g,refresh=true){
 
 function mapInit(g){
   const keys=fields.filter(f=>f[0]===g),box=$('metric'+g);
-  box.innerHTML=keys.map(f=>'<button class="chip" data-f="'+f+'">'+f+' '+names[f].replace(/平均|估算/g,'')+'</button>').join('')+
+  box.innerHTML=keys.map(f=>'<button class="chip" data-f="'+f+'">'+f+' '+names[f].replace(/平均/g,'')+'</button>').join('')+
     (g==='A'?'<select id="catSelect" style="width:100%;font-size:13px;margin-top:3px" aria-label="选择业态占比"><option value="">分业态构成比例…</option><optgroup label="一级业态">'+primary.map((k,i)=>'<option value="P'+i+'">'+esc(k)+'</option>').join('')+'</optgroup><optgroup label="二级业态">'+secondary.map((k,i)=>'<option value="S'+i+'">'+esc(k)+'</option>').join('')+'</optgroup></select>':'');
   function buttons(){
     box.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('sel',b.dataset.f===state.metrics[g]));
@@ -795,9 +836,9 @@ function foldFigure(){
   const xMin=320,xMax=380,yMin=3420,yMax=3475,pxPerKm=7.4;
   let out='<svg viewBox="0 0 1500 530" role="img" aria-label="上海80家商业综合体空间五折与随机五折分布"><rect width="1500" height="530" fill="#fff"/>'+
     '<text x="20" y="28" fill="#182c3d" font-size="20" font-weight="700">空间交叉验证与固定随机划分</text>'+
-    '<text x="315" y="28" font-size="14" fill="#52687b">同一组 80 家真实坐标 · 五折各 16 家</text>';
+    '<text x="315" y="28" font-size="14" fill="#52687b">同一批 80 家商场 · 每折 16 家</text>';
   cols.forEach((color,i)=>{out+='<circle cx="'+(930+i*108)+'" cy="22" r="5.5" fill="'+color+'"/><text x="'+(942+i*108)+'" y="27" font-size="14" fill="#33465a">Fold '+(i+1)+'</text>'});
-  for(const [idx,mode,title,detail] of [[0,'fold','(a) 空间五折','按地理位置聚类分组'],[1,'random','(b) 随机五折','固定随机均匀划分']]){
+  for(const [idx,mode,title,detail] of [[0,'fold','(a) 空间五折','按地理位置聚类分组'],[1,'random','(b) 随机五折','随机分为等大五组']]){
     const off=idx*750,x0=off+68,y0=74,W=(xMax-xMin)*pxPerKm,H=(yMax-yMin)*pxPerKm;
     const x=v=>x0+(v-xMin)*pxPerKm,y=v=>y0+(yMax-v)*pxPerKm;
     const nearestCross=D.study.reduce((cnt,m)=>{let near=null,ds=Infinity;for(const o of D.study){if(o===m)continue;const d=(m.xy[0]-o.xy[0])**2+(m.xy[1]-o.xy[1])**2;if(d<ds){ds=d;near=o}}return cnt+(m[mode]!==near[mode]?1:0)},0);
@@ -832,7 +873,7 @@ function renderMatrixHtml(compact=false){
   };
   return [['人流密度（聚人）','Y1','Y2'],['停留时长（留人）','Y3','Y4']].map(([ttl,a,b])=>
     '<div class="panel accent" style="padding:'+(compact?'10px 12px':'14px 16px')+';justify-content:center">'+
-      '<div class="panel-head" style="margin-bottom:6px;padding-bottom:6px"><strong>'+ttl+'</strong><span>8 种算法空间折外 R²</span></div>'+
+      '<div class="panel-head" style="margin-bottom:6px;padding-bottom:6px"><strong>'+ttl+'</strong><span>8 种方案的空间折外 R²</span></div>'+
       '<table class="matrix '+(compact?'compact':'')+'"><thead><tr><th>情景</th>'+ms.map((n,i)=>'<th style="'+(i===5?'color:#9c6118':'')+'">'+n+'</th>').join('')+'</tr></thead><tbody>'+
       [a,b].flatMap(y=>['1km','5km'].map(scale=>{
         const r=D.matrix.find(x=>x.scale===scale&&x.target===y),v=ms.map((_,i)=>r['M'+i]);
@@ -861,10 +902,51 @@ function renderModel(){
 $('modelTabs').onclick=e=>{const b=e.target.closest('[data-mv]');if(b){state.modelView=b.dataset.mv;renderModel()}};
 
 // Pages 21–23. Keep display labels and event handlers local to these slides.
+function drawSigned28(o,canvasId,tipId,statsId,quadId){
+  const xs=o.values.map(x=>x[0]),ys=o.values.map(x=>x[1]),xmed=median(xs),ymed=median(ys);
+  const max=Math.max(...o.values.map(x=>Math.abs(x[3])),1e-6);
+  const meanAbs=o.values.reduce((s,x)=>s+Math.abs(x[3]),0)/o.values.length;
+  const meanSig=o.values.reduce((s,x)=>s+x[3],0)/o.values.length;
+  const c=$(canvasId);
+  const fx=units[o.u]==='%'?100:1, fy=units[o.v]==='%'?100:1;
+  const xlo=Math.min(...xs)*fx, xhi=Math.max(...xs)*fx, ylo=Math.min(...ys)*fy, yhi=Math.max(...ys)*fy;
+  const {ctx,xx,yy}=scatterAxes(
+    c,
+    names[o.u]+(units[o.u]?'（'+units[o.u]+'）':''),
+    names[o.v]+(units[o.v]?'（'+units[o.v]+'）':''),
+    [Math.max(0,xlo-(xhi-xlo)*.05),xhi+(xhi-xlo)*.05],
+    [Math.max(0,ylo-(yhi-ylo)*.05),yhi+(yhi-ylo)*.05]
+  );
+  ctx.setLineDash([4,4]);ctx.strokeStyle='#62786b';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(xx(xmed*fx),yy(ylo));ctx.lineTo(xx(xmed*fx),yy(yhi));ctx.moveTo(xx(xlo),yy(ymed*fy));ctx.lineTo(xx(xhi),yy(ymed*fy));ctx.stroke();
+  ctx.setLineDash([]);
+  const groups={'低 × 高':[],'高 × 高':[],'低 × 低':[],'高 × 低':[]};
+  for(const v of o.values){
+    circle(ctx,xx(v[0]*fx),yy(v[1]*fy),3.2+Math.sqrt(Math.abs(v[3])/max)*6.2,v[3]>=0?'#ca3958C2':'#246bb3C2','#fff');
+    groups[(v[0]>=xmed?'高':'低')+' × '+(v[1]>=ymed?'高':'低')].push(v);
+  }
+  const nums=[...o.values].map(v=>v[3]);
+  $(statsId).innerHTML='<h3>80 家商场的交互方向</h3><p><strong>'+nums.filter(x=>x>0).length+'</strong> 家为正　　<strong>'+nums.filter(x=>x<0).length+'</strong> 家为负</p>';
+  $(quadId).innerHTML='<thead><tr><th>两项指标水平</th><th>样本数</th><th>密度中位数</th><th>负交互数</th></tr></thead><tbody>'+['低 × 低','低 × 高','高 × 低','高 × 高'].map(k=>{const a=groups[k];return '<tr><td>'+k+'</td><td>'+a.length+'</td><td>'+nfmt(median(a.map(v=>v[2])),1)+'</td><td>'+a.filter(v=>v[3]<0).length+'</td></tr>'}).join('')+'</tbody>';
+  c.onmousemove=e=>{
+    const p=getEvent(e,c),hit=o.values.find(v=>Math.hypot(p[0]-xx(v[0]*fx),p[1]-yy(v[1]*fy))<10);
+    if(hit) tip(tipId,c,e,'<b>'+esc(hit[4])+'</b><br>人流密度：'+nfmt(hit[2])+' 人/ha<br>交互值：'+nfmt(hit[3],1));
+    else hide(tipId);
+  };
+  c.onmouseleave=()=>hide(tipId);
+}
+
+
+function scatterView28(o,slot){
+ const first=slot===0;
+ const left=names[o.u],right=names[o.v];
+ return '<div class="signedview"><article class="study-panel"><h2>'+left+' × '+right+'</h2><div class="pointBox"><canvas id="int28" width="836" height="528"></canvas><div class="tooltip" id="tip28"></div></div><p class="signcolor"><b>红色为正交互</b>　<strong>蓝色为负交互</strong>　点的面积反映交互幅度，虚线为中位数。</p></article><aside class="study-panel"><div id="count28"></div><h3>四组项目的人流密度对照</h3><table id="quad28"></table><p>依次按'+left+'和'+right+'分组。达到样本中位数计入高组。密度单位为人/公顷。</p><p class="signex">'+(first?'周三 1 公里内，本图所示组合的交互强度排名第二。':'本图对应当前交互强度排名第一的组合。')+'</p></aside></div>'
+}
+
 const studyResults=(()=>{
-const names={A1:'在营品牌数',A2:'一级业态重合度',A3:'二级业态重合度',A4:'品牌组合相似度',B1:'商业建筑面积',B2:'项目范围面积',B3:'项目容积率',B4:'商业等级',B5:'建筑高度',B6:'底层入口候选数',C1:'住宅用地占比',C2:'办公用地占比',C3:'绿地覆盖率',C4:'水体覆盖率',C5:'周边平均容积率',C6:'道路密度',C7:'地铁站与线路数',C8:'公交站点数',D1:'周边商业场所数',D2:'体育场所数',D3:'文化场所数',D4:'开放空间数'};
+const names={A1:'在营品牌数',A2:'一级业态重合度',A3:'二级业态重合度',A4:'品牌组合相似度',B1:'商业建筑面积',B2:'项目范围面积',B3:'估算容积率',B4:'商业等级',B5:'估计建筑高度',B6:'底层入口候选数',C1:'住宅用地占比',C2:'办公用地占比',C3:'绿地覆盖率',C4:'水体覆盖率',C5:'周边平均容积率',C6:'道路密度',C7:'地铁站与线路数',C8:'公交站点数',D1:'周边商业场所数',D2:'体育场所数',D3:'文化场所数',D4:'开放空间数'};
 const colors={A:'#237aa0',B:'#c88333',C:'#338373',D:'#8662a3'};
-const groups={A:'商业配置',B:'建筑自身',C:'建成环境',D:'周边目的地'};
+const groups={A:'商业配置',B:'建筑自身',C:'建成环境',D:'城市设施'};
 const keys=gradeKeys;
 // Single-feature shares from figures/levels/importance.csv, excluding B4.
 // Category totals in D.grades cannot supply individual feature shares.
@@ -960,9 +1042,9 @@ const gdata=[
  ]
 ];
 const insights=[
- ['周三，附近体育场所数对人流预测的贡献最大','附近的体育场所数','对人流密度预测的贡献最大。','容积率越高，同样大小的地块上建成的楼面面积越大。','周边目的地贡献 <strong>38.9%</strong>，在四类因素中排第一。'],
+ ['周三，附近体育场所数对人流预测的贡献最大','附近的体育场所数','对人流密度预测的贡献最大。','容积率越高，同样大小的地块上建成的楼面面积越大。','城市设施贡献 <strong>38.9%</strong>，在四类因素中排第一。'],
  ['周三，5 公里范围内建筑高度与品牌数贡献接近','商场建筑高度','仅比排第二的品牌数高 0.1 个百分点。','','建成环境占 <strong>31.1%</strong>，建筑自身占 <strong>29.9%</strong>。'],
- ['周六，品牌数从周三的第三名升至第一','商场内的在营品牌数','比周三的 9.9% 高出 8.7 个百分点。','第二至第四名依次是体育场所、开放空间和周边商业。','周边目的地仍居首，周三 <strong>38.9%</strong>，周六 <strong>38.0%</strong>。'],
+ ['周六，品牌数从周三的第三名升至第一','商场内的在营品牌数','比周三的 9.9% 高出 8.7 个百分点。','第二至第四名依次是体育场所、开放空间和周边商业。','城市设施仍居首，周三 <strong>38.9%</strong>，周六 <strong>38.0%</strong>。'],
  ['周六，扩大到 5 公里后品牌数仍排第一','商场内的在营品牌数','贡献是第二名的两倍多。','品牌数与周边商业场所数相差 11.1 个百分点。','商业配置从周三的 <strong>15.5%</strong> 升至 <strong>31.6%</strong>。']
 ];
 // Labels from figures/shap/interaction_matrix_{scale}_{target}.csv.
@@ -1138,6 +1220,32 @@ function gradeTable(){
  </tbody></table>
  <div class="hrow"><div class="key">${Object.keys(groups).map(k=>`<span style="--cat:${colors[k]}">${groups[k]}</span>`).join('')}</div><span class="sub">各行使用相同比例尺，条形满格为 35%　·　只列出关键指标</span></div></div>`;
 }
+// 只取上三角，排除主效应和对称的重复组合。四个情境共用零起点和同一上限。
+function rankPairs(){
+ const values=cellValues[t+'_'+sc];
+ const pairs=values.flatMap((row,j)=>row.slice(j+1).map((value,k)=>({a:fields[j],b:fields[j+k+1],value})));
+ pairs.sort((p,q)=>q.value-p.value);
+ const top=pairs.slice(0,5);
+ const o=D.interactions.find(item=>item.target===t&&item.scale===sc);
+ const mx=median(o.values.map(v=>v[0])),my=median(o.values.map(v=>v[1]));
+ const high=o.values.filter(v=>v[0]>=mx&&v[1]>=my);
+ const neg=high.filter(v=>v[3]<0).length;
+ const pos=high.filter(v=>v[3]>0).length;
+ const rank=top.findIndex(p=>[p.a,p.b].includes(o.u)&&[p.a,p.b].includes(o.v))+1;
+ return `<div class="pairView">
+ <section class="pairList"><h2>交互强度排名前五的指标组合</h2>
+ <div class="pairScale"><span>指标组合</span><div>${[0,10,20,30,40].map(x=>`<span>${x}</span>`).join('')}</div><span>人/公顷</span></div>
+ ${top.map(({a,b,value},j)=>`<div class="pairBar"><div><i>${j+1}</i>${names[a]} × ${names[b]}</div><div class="measure"><b style="width:${value/40*100}%"></b></div><strong>${value.toFixed(1)}</strong></div>`).join('')}
+ <p>${['周边商业场所的数量不同，体育场所数对客流预测的贡献也随之变化。','建筑高度不同，周边体育场所数对客流预测的贡献也有差异。','绿地覆盖率不同，品牌数量对客流预测的贡献也有差异。','周边商业场所的数量不同，品牌数量对客流预测的贡献也随之变化。'][ix]}</p></section>
+ <aside><h3>排名第 ${rank} 的组合 · 项目表现</h3>
+ <h2>${names[o.u]} × ${names[o.v]}</h2>
+ <p><b>${high.length} 家</b>商场的两项指标均达到或超过各自的中位数。</p>
+ <div class="direction"><strong>${neg} <small>家负交互</small></strong><strong>${pos} <small>家正交互</small></strong></div>
+ <div class="directionBar"><i style="width:${100*neg/high.length}%"></i><i style="width:${100*pos/high.length}%"></i></div>
+ <p>负交互表示两项指标的共同贡献低于各自贡献之和，正交互则相反。</p>
+ </aside></div>`;
+}
+
 function matrix(){
  return `<div class="study-panel study-matrix">
  <div class="rows">${rows.map(r=>`<span>${names[r.field]}<b>${r.field}</b></span>`).join('')}</div>
@@ -1145,7 +1253,7 @@ function matrix(){
  <div class="cols">${rows.map(r=>`<span>${r.field}</span>`).join('')}</div></div>
  <aside class="guide"><div class="mini read"></div><div class="study-pair"></div>
  <output class="cell-value"><b></b><span>人 / 公顷</span></output>
- <h2 class="guideTitle">什么是交互？</h2><p class="guideText"></p>
+ <h2 class="guideTitle">如何理解交互？</h2><p class="guideText"></p>
  <div class="heatkey"></div><div class="barlabel"><span>交互弱</span><span>交互强</span></div>
  <p>看行与列交叉的色格。红色越深，交互越强。灰色对角线只表示单项影响。</p>
  <button class="soft" data-view="interaction">放大完整矩阵 ↗</button></aside></div>`
@@ -1177,8 +1285,8 @@ function bindMatrix(){
    $('.hlit').style.top=30*i+'px';$('.vlit').style.left=30*j+'px';
    $('.pin').style.top=30*i+'px';$('.pin').style.left=30*j+'px';
    $$('.rows span').forEach((el,n)=>el.classList.toggle('sel',n===i));$$('.cols span').forEach((el,n)=>el.classList.toggle('sel',n===j));
-   $('.guideTitle').textContent=i===j?'为什么是灰色？':'什么是交互？';
-   $('.guideText').textContent=i===j?'横坐标和纵坐标是同一个指标。这个格子表示它单独对预测的影响。':names[f]+'不同时，'+names[g]+'对人流预测的影响也可能不同。两者之间的这种关系就叫交互。';
+   $('.guideTitle').textContent=i===j?'灰色对角线':'如何理解交互？';
+   $('.guideText').textContent=i===j?'横坐标和纵坐标是同一个指标。这个格子表示它单独对预测的影响。':names[f]+'不同时，'+names[g]+'对人流密度预测的贡献也会变化。';
    const strongest=(i===y&&j===x)||(i===x&&j===y);
    $('.read').textContent=(strongest?'交互最强的一组':i===j?'单项影响':'当前查看的组合')+'  ·  '+range(scale);
    $('.study-pair').innerHTML=`<div class="word"><i>${f}</i>${names[f]}</div>`+(i===j?'':`<div class="times">×</div><div class="word"><i>${g}</i>${names[g]}</div>`);
@@ -1191,34 +1299,46 @@ function bindMatrix(){
  };
  $('.heat').onpointerleave=()=>read(y,x)
 }
- const titles=[insights[ix][0],day?'周六，品牌数在四个等级都排第一（1 公里）':'周三，社区级和市级看品牌数，国际级看建筑高度',pairTitles[ix]];
- const nav=mode===1?`<button data-view="groups" class="soft">查看四类贡献原图 ↗</button>`:
- `<div class="choice">${[0,1].map(j=>`<button data-scale="${j}" aria-pressed="${scale===j}" class="${scale===j?'on':''}">周边 ${range(j)}</button>`).join('')}</div>`+(mode?'':'<button class="soft" data-view="dual">双图对比</button><button class="soft" data-view="bars">条形图</button>');
- $('header').innerHTML=`<div><div class="crumb"><b><em></em><em></em><em></em></b>上海 80 家商场<i></i>${day?'周六 · 周末':'周三 · 工作日'}<i></i>${['人流密度预测','商业等级对比','人流密度预测 · 两项指标的交互'][mode]}</div><h1>${titles[mode]}</h1></div><div class="switch">${nav}</div>`;
- if(!detail)$('.study-content').innerHTML=[overall,gradeTable,matrix][mode]();
- const feet=['百分比表示各因素对预测的相对贡献，不能当作客流增幅。单项与类别分别计算，不能直接相加。','按等级比较时，模型去掉了商业等级本身，保留 21 项指标。国际级只有 14 家，结论仅供组内参考。','将鼠标移到色格上可查看指标名称。颜色表示交互强度，不能据此判断人流增加还是减少。'];
- $('footer').innerHTML=`<span class="foot">${feet[mode]}</span><div class="nav" role="group" aria-label="切换日期">${['周三','周六'].map((n,j)=>`<button data-day="${j}" aria-pressed="${day===j}" class="${day===j?'on':''}">${n}</button>`).join('')}</div>
-`;
- if(mode===2)bindMatrix();
-
+ const rec=text32[+root.dataset.page-1];
+ const toggleDay='<div class="nav" role="group" aria-label="切换观测日">'+['周三','周六'].map((n,j)=>'<button data-day="'+j+'" aria-pressed="'+(day===j)+'" class="'+(day===j?'on':'')+'">'+n+'</button>').join('')+'</div>';
+ const toggleRange='<div class="choice" role="group" aria-label="切换空间尺度">'+['1 km','5 km'].map((n,j)=>'<button data-scale="'+j+'" aria-pressed="'+(scale===j)+'" class="'+(scale===j?'on':'')+'">'+n+'</button>').join('')+'</div>';
+ const isPoint=mode===2&&detail==='points',isMatrix=mode===2&&detail==='matrix';
+ const action=mode===0?'<button class="soft" data-view="dual">双图对比</button><button class="soft" data-view="bars">条形图</button>':mode===1?'<button data-view="groups" class="soft">四类贡献原图</button>':(detail?'<button data-view="return" class="soft">返回排名</button>':'')+(isMatrix?'':'<button class="soft" data-view="matrix">完整矩阵</button>')+(isPoint?'':'<button data-view="points" class="soft">'+(ix===0?'第 2 名散点':'查看项目散点')+'</button>');
+ const crumb=mode===0?'':'<div class="crumb">04　聚人因素分析<i></i>上海 80 家商业综合体</div>';
+ $('header').innerHTML='<div>'+crumb+'<h1>'+esc(rec.title)+'</h1></div><div class="switch">'+toggleDay+(mode===1?'':toggleRange)+action+'</div>';
+ if(!detail)$('.study-content').innerHTML=[overall,gradeTable,rankPairs][mode]();
+ const feet=['左图按单项指标贡献排序，右下图汇总商业配置、建筑自身、建成环境和城市设施四组贡献。','分等级比较采用 21 项指标。国际级商场 14 家，其余三个等级各 22 家。',isPoint?'散点合并矩阵中对称的两格，保留正负方向。数值与排名中的单格强度不同。':isMatrix?'悬停查看单格数值。灰色对角线表示单项影响，点击矩阵可放大。':'按单格平均绝对交互值排序。22 项指标两两配对，共 231 种组合。'];
+ $('footer').innerHTML='<span class="foot">'+feet[mode]+'</span><strong>'+shapDay+'　'+(mode===1||detail&&!isPoint&&!isMatrix?'1 km 与 5 km':range(scale))+'</strong>';
+ if(mode===2){
+  if(isPoint){
+   const o=D.interactions.find(g=>g.target===t&&g.scale===sc);
+   $('.study-content').innerHTML=scatterView28(o,ix);
+   drawSigned28(o,'int28','tip28','count28','quad28');
+  }else if(isMatrix){$('.study-content').innerHTML=matrix();bindMatrix()}
+ }
+ const scenario=mode===0?(detail?t+'_both':t+'_'+sc):mode===1?(detail?t+'_'+detail:t):t+'_'+sc+(isPoint?'_points':'');
+ const conclusion=$('.bottom32 p');
+ conclusion.textContent=rec.findings[scenario]||rec.copy;
+ conclusion.dataset.scenario=scenario;
+ root.dataset.view=detail||'main';
  // Compare both ranges in the page. The existing full-resolution viewer still
  // provides wheel zoom, dragging and a separate-window option on every figure.
- if(detail){
+ if(detail&&!isPoint&&!isMatrix){
    const idx=keys.indexOf(detail),bars=detail==='bars';
    const label=idx>=0?grades[idx]+'商场':bars?'22 项指标贡献':'全部 80 家商场';
-   $('h1').textContent=(day?'周六':'周三')+' · '+label+' · 两种范围对比';
-   $('.switch').innerHTML='<button class="soft" data-view="return">← 返回'+(mode===1?'四等级总览':'单图解读')+'</button>';
+   $('h1').textContent=rec.title+'　'+(idx>=0?grades[idx]:(bars?'条形图':'双图对比'));
+   $('.switch').innerHTML=toggleDay+'<button class="soft" data-view="return">← 返回'+(mode===1?'四等级总览':'单图解读')+'</button>';
    $('.study-content').innerHTML='<div class="comparison">'+['1km','5km'].map((s,j)=>{
      const fk=id(idx>=0?detail:'all',s),label=range(j)+' · '+(idx>=0?grades[idx]:'全部商场');
      const content=bars?ranked(t,s).map(r=>metricBar(r,.22)).join(''):
         `<button data-zoom="${fk}" data-title="${shapDay} · ${label}" title="放大原图"><img src="${D.figures[fk]}" alt="${label}蜂群图"></button>`;
      return `<article class="study-panel"><h2>周边 ${range(j)}</h2>${content}</article>`;
    }).join('')+'</div>';
-   $('.foot').textContent=bars?'两列使用相同比例尺。百分比表示预测贡献，不能当作客流增幅。':'点击任一张原图可放大查看。按 Esc 关闭放大或返回总览。';
+   $('.foot').textContent=bars?'两列使用相同比例尺。百分比表示各项指标对人流密度预测的贡献。':'点击任一张原图可放大查看。按 Esc 关闭放大或返回总览。';
  }
  root.onclick=e=>{
    const b=e.target.closest('button');
-   if(!b||b.hasAttribute('data-zoom'))return;
+   if(!b||b.hasAttribute('data-zoom')||b.closest('.chapterV'))return;
    e.stopPropagation();
    const {day:chosenDay,scale:chosen,view}=b.dataset;
    if(chosenDay!==undefined){
@@ -1228,7 +1348,7 @@ function bindMatrix(){
      if(e.detail===0)root.querySelector('[data-day="'+chosenDay+'"]').focus({preventScroll:true});
    }else if(chosen!==undefined){
      state.studyScales[slot]=chosen==='1'?'5km':'1km';
-     render(i);
+     render(i,mode===2?detail:'');
      if(e.detail===0)root.querySelector('[data-scale="'+chosen+'"]').focus({preventScroll:true});
    }else if(view==='all'||view==='groups'||view==='interaction'){
      const key=view==='groups'?t+'_groups':id(view);
@@ -1249,7 +1369,8 @@ function shortcut(root,key){
  if(!/^[1-5]$/.test(key))return false;
  const n=Number(key),mode=i-10;
  if(mode===1)render(i,n===1?'':keys[n-2]);
- else if(n<=2){state.studyScales[i-10]=n===1?'1km':'5km';render(i)}
+ else if(n<=2){state.studyScales[i-10]=n===1?'1km':'5km';render(i,mode===2&&root.dataset.view!=='main'?root.dataset.view:'')}
+ else if(mode===2&&n===3)render(i,root.dataset.view==='points'?'':'points')
  else if(mode===0&&n<=4)render(i,n===3?'dual':'bars');
  return true;
 }
@@ -1265,6 +1386,107 @@ function gradeEvidence(i){
 return {render,shortcut,landmark,gradeEvidence};
 })();
 
+function renderStudy(i){
+  rendered.add(i);
+  if(i===0) drawCover();
+  else if(i===1) heatDraw();
+  else if(i===2) brandRender();
+  else if(i>=4&&i<=7) mapFns['ABCD'[i-4]]();
+  else if(i===8) foldFigure();
+  else if(i===9) renderModel();
+  else if(i>=10&&i<=12) studyResults.render(i);
+}
+
+window.addEventListener('beforeprint',()=>{
+  for(let k=0;k<titles.length;k++) if(!rendered.has(k)){
+    if(k>=4&&k<=7&&original32[10+k].classList.contains('pairModeV')){state.mall='31470';state.scale=1;}
+    renderStudy(k);
+  }
+});
+// 章节页面和图件说明
+const page32=n=>pages[text32.findIndex(r=>r.slot===n)],pick32=(n,q)=>page32(n).querySelector(q),set32=(n,sel,s)=>{const el=pick32(n,sel);if(el)el.textContent=s};
+const label32=manuscript32.map(c=>c.title);
+const subtitles32={
+ 4:'场外通行、商场到访与场内停留',6:'上海来福士广场与周浦万达广场',7:'成都西村大院与广州花城汇',8:'四座城市的八个商业项目',9:'上海商业更新案例',10:'项目内外部条件的联合分析',13:'上海 533 家商场',14:'品牌覆盖率以533家参照项目为分母',15:'上海 80 家样本 · 2023 年 6 月',17:'4项指标',18:'6项指标',19:'8项指标',20:'4项指标',21:'2个空间尺度、4项预测任务与8种方法',22:'空间五折交叉验证',24:'周三样本',25:'周三样本，分组汇总',26:'周三样本，按中位数划分象限',27:'周六样本',28:'周六样本，分组汇总',29:'周六样本，按中位数划分象限'
+};
+const cites32={
+ 1:'资料来源为课程组的上海商业综合体研究。图示为商场内外空间关系。',2:'案例图像沿用课程组原始汇报。研究样本包含上海80家商业综合体。',3:'课程组案例照片。图示为上海徐家汇空中连廊。',4:'图示为街道与商场出入口的空间关系。',5:'课程组原始汇报中的商业综合体中庭照片。',6:'品牌数为在营品牌数。轨交数据按1公里缓冲区内站点与线路的组合计数。同一站点可对应多条线路。',7:'两个案例的不同阶段照片拍摄位置有差异，仅用于观察空间使用和业态配置。',8:'图像记录了不同类型商业项目的空间使用情况。',9:'案例资料取自课程组整理的上海商业更新项目。',10:'案例比较涵盖街区通行、商业配置与场内活动。',11:'商业配置来自赢商网参照库，设施与行为分别采用2024年POI与2023年6月LBS资料。',12:'来源为533家商业参照库与80家行为样本。国际级14家，市级、地区级及社区级各22家。',13:'将两个项目各业态比例中的较小值相加，得到业态重合度，再对不重复配对取均值。',14:'品牌出现的综合体数量除以参照库项目数。地图仅展示可定位的175家项目。',15:'2023年6月LBS样本。人流密度与人均停留时长都以周六减周三，按变化方向分组。',16:'一级和二级业态采用533家参照项目，客流比较采用80家建模项目。',17:'赢商网商业配置参照库，品牌资料主要来自2026年。',18:'课程组项目表与建筑空间数据。高度和容积率包含估计值，入口数为候选点统计。',19:'1公里和5公里指环境统计半径。两个模型采用同一批80家综合体。',20:'2024年城市设施资料。地图按网格展示原始记录，建模指标剔除项目内设施并按目的地口径汇总。',21:'每次以64家项目训练、16家项目测试。空间划分有助于减少相邻样本分散于训练集与测试集的情况。',22:'每个任务报告空间五折验证最高分。统一解释模型单独选择。',23:'表中为各任务最佳折外R²，包含均值基线。R²为负表示折外预测误差高于以总体观测均值计算的参照误差。',30:'贡献占比来自80家样本的CatBoost折外SHAP值。分组后取绝对值与直接相加单项占比的结果不同。',31:'对应第23至26页。全样本贡献采用22项指标，分等级比较采用去掉商业等级后的21项模型。',32:'决策台按项目提供画像、问题识别、影响因素、更新方向和行动方案。地图使用本研究80家样本坐标。'
+};
+for(const n of [24,27])cites32[n]='单项按平均绝对SHAP值归一化。分组先对每家项目加总组内有符号SHAP值，再取绝对值、跨项目平均并归一化。';
+for(const n of [25,28])cites32[n]='移除商业等级变量后，按四个等级汇总同一模型的解释贡献。国际级14家，其余各22家。分组结果用于探索。';
+for(const n of [26,29])cites32[n]='矩阵呈现单格的平均绝对交互值。散点合并对称两格，保留正负方向，以各指标中位数分组。周三1公里散点为排名第二的绿地与体育组合。';
+const total32=(n)=>manuscript32[text32[text32.findIndex(r=>r.slot===n)].chapter];
+const head32=(n)=>total32(n).k+'　/　'+total32(n).title;
+function insert32(n,html){pick32(n,'.content32').innerHTML=html}
+function replace32(n,sel,html){pick32(n,sel).innerHTML=html}
+function legend32(){return '<div class="legend32">'+Object.keys(colors).map(k=>'<span style="--key:'+colors[k]+'">'+k+'　'+groupNames[k]+'</span>').join('')+'</div>'}
+const priorPhotos=pick32(1,'.costs');
+priorPhotos.classList.add('extraShots');
+[...priorPhotos.querySelectorAll('button')].forEach((b,j)=>{
+ b.title='查看照片　'+b.querySelector('img').alt;
+ b.querySelector('p').textContent=['百货闭店后的整体更新','既有商业建筑的拆除与重建','既有商业空间的改造'][j];
+});
+priorPhotos.insertAdjacentHTML('afterbegin','<span>补充案例</span>');
+pick32(9,'.topbar').append(priorPhotos);
+pick32(1,'.subline').remove();
+
+set32(1,'.sub','');
+set32(1,'.wallLabel','项目用地红线');
+set32(1,'.party h2','城市设计与管理');
+set32(1,'.inside h2','商业运营');
+[...page32(1).querySelectorAll('.toggle button')].forEach((b,j)=>b.innerHTML='<kbd>'+(j+1)+'</kbd>'+['空间关系','研究问题'][j]);
+set32(3,'.roleCopy b','项目红线外');set32(5,'.roleCopy b','项目红线内');
+pick32(3,'.roleCopy h1').insertAdjacentHTML('afterend','<p class="role32">街道与商业入口如何衔接？</p>');
+pick32(5,'.roleCopy h1').insertAdjacentHTML('afterend','<p class="role32">业态组合与周边需求如何匹配？</p>');
+const desk32=[['项目红线外','城市设计与管理','街道、公共空间及交通接驳共同构成顾客到达商场的外部条件。'],['联合分析','商业综合体的空间活力','在同一项目上分别观察人流密度与人均停留时长。'],['项目红线内','建筑与商业运营','建筑体量、出入口与商业配置描述项目内部的空间和经营条件。']];
+[...page32(10).querySelectorAll('.desk article')].forEach((el,j)=>['.eyebrow','h2','p'].forEach((q,i)=>el.querySelector(q).textContent=desk32[j][i]));
+pick32(10,'.flow').remove();
+pick32(11,'.kicker').innerHTML=head32(11)+'<span>双击页段进入相应分析</span>';
+pick32(11,'.subline').firstChild.nodeValue='研究步骤与正文页码';
+[...page32(11).querySelectorAll('.rail button')].forEach((b,j)=>b.innerHTML='<span>'+['P12–15','P16–19','P20–22','P23–24','P25–26','P27–28'][j]+'</span>'+['现象分析','双尺度指标','空间验证','指标与等级','交互与结论','研究应用'][j]);
+const cases32=D.study.map(m=>[m.y[1]-m.y[0],m.y[3]-m.y[2]]), count32=(v,w)=>cases32.filter(([x,y])=>v*x>0&&w*y>0).length;
+const similarity32=key=>{let a=0;D.reference.forEach((m,i)=>{for(let j=0;j<i;j++)a+=similarity(m[key],D.reference[j][key])});return (200*a/D.reference.length/(D.reference.length-1)).toFixed(1)};
+const levels32=['primary','secondary'].map(similarity32);
+// 左图为所有不重复配对的均值。右表用地图章节的两个项目演示算法。
+const [mallA,mallB]=['31470','32705'].map(pid=>D.reference.find(m=>m.pid===pid));
+const overlapRows=primary.map((label,i)=>({label,a:mallA.primary[i],b:mallB.primary[i]})).sort((x,y)=>Math.min(y.a,y.b)-Math.min(x.a,x.b));
+$('overlapSummary').innerHTML=`<section class="avgOverlap">
+ <h2>全市商场的平均业态重合度</h2>
+ <p>533 家商场，共 ${(D.reference.length*(D.reference.length-1)/2).toLocaleString('en-US')} 对，每对只算一次。</p>
+ <div class="overlapPlot">
+ ${levels32.map((v,i)=>`<div class="ovRow"><div>${i?'二级业态 · 26 类':'一级业态 · 6 类'}<strong>${v}%</strong></div><div class="ovTrack"><i style="width:${v}%"></i></div></div>`).join('')}
+ <div class="ticks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+ </div>
+ <div class="ovDelta">两种分类的平均重合度相差 <b>${(levels32[0]-levels32[1]).toFixed(1)}</b> 个百分点</div>
+ </section>
+ <section class="sampleOverlap"><h2>尚嘉中心与百联滨江的业态重合度</h2>
+ <p>将两家商场各类业态占比的较小值相加。</p>
+ <table><thead><tr><th>一级业态</th><th>尚嘉中心</th><th>百联滨江</th><th>重合部分</th></tr></thead>
+ <tbody>${overlapRows.map(({label,a,b})=>`<tr><th>${label}</th><td>${percent(a)}</td><td>${percent(b)}</td><td>${percent(Math.min(a,b))}</td></tr>`).join('')}</tbody>
+ <tfoot><tr><th colspan="3">这两家商场的一级业态重合度</th><td>${percent(similarity(mallA.primary,mallB.primary))}</td></tr></tfoot></table>
+ <small>按原始占比求和，表中各项已四舍五入。</small></section>`;
+
+function line32(name,val){return '<div class="line32"><span>'+name+'</span><div class="track32"><div style="width:'+val+'%"></div></div><strong>'+val+'%</strong></div>'}
+insert32(16,'<div class="twins32"><div><h2>业态构成的平均配对重合度</h2><p>533家商业综合体，共141,778个不重复配对</p><div class="pair32">'+line32('一级业态',levels32[0])+line32('二级业态',levels32[1])+'</div><small>一级业态分为6类，二级业态细分为26类。</small></div><div><h2>人流密度与停留时长的变化方向</h2><p>80家商业综合体，样本周六与周三相比，单位为家</p><table class="quad32"><thead><tr><th>人流密度</th><th>停留缩短</th><th>停留延长</th><th>合计</th></tr></thead><tbody>'+[1,-1].map(j=>'<tr><th>'+(j===1?'上升':'下降')+'</th><td class="'+(j===1?'key32':'')+'">'+count32(j,-1)+'</td><td>'+count32(j,1)+'</td><td>'+(count32(j,-1)+count32(j,1))+'</td></tr>').join('')+'</tbody></table><small>仅比较2023年6月的两个观测日。</small></div></div>');
+function winner32(t,s){
+ const m=D.matrix.find(m=>m.target===t&&m.scale===s+'km');
+ const [k,val]=Object.entries(m).filter(([k])=>/^M\d$/.test(k)).sort((a,b)=>b[1]-a[1])[0];
+ return '<td><b>'+val.toFixed(3).replace('-','−')+'</b><span>'+({M0:'均值基线',M2:'岭回归',M5:'CatBoost',M6:'支持向量回归'}[k]||k)+'</span></td>';
+}
+insert32(23,'<div class="test32"><div><h2>各预测任务的最高空间折外 R²</h2><table class="score32"><thead><tr><th>观测指标</th><th>样本日</th><th>1公里模型</th><th>5公里模型</th></tr></thead><tbody>'+[1,2,3,4].map((k)=>'<tr><th>'+(k<3?'人流密度':'人均停留时长')+'</th><td>'+(k%2?'周三':'周六')+'</td>'+winner32('Y'+k,1)+winner32('Y'+k,5)+'</tr>').join('')+'</tbody></table><small>八种方法含均值基线。每折使用64家项目训练，16家项目测试。</small></div><aside><h2>两类预测结果</h2><h3>人流密度</h3><p>四种情形的最高折外 R² 介于 0.321 与 0.454 之间，周六均高于周三。</p><h3>人均停留时长</h3><p>周三两个尺度均以均值基线得分最高。周六，1 公里与 5 公里的最高折外 R² 分别为 0.025 和 0.038。</p></aside></div>');
+function share32(t,s){
+ let gs=['A','B','C','D'].map(g=>D.groups.find(k=>k.target===t&&k.scale===s+'km'&&k.group===g));
+ return '<div class="stack32"><span>'+s+' 公里</span><div>'+gs.map(r=>'<span style="background:'+colors[r.group]+';width:'+(100*r.group_share)+'%">'+(100*r.group_share).toFixed(1)+'%</span>').join('')+'</div></div>'
+}
+insert32(30,'<div class="compare32"><div class="row32"><h2>人流密度模型的分组贡献占比</h2>'+legend32()+'</div>'+['Y1','Y2'].map((t,j)=>'<div class="day32"><h3>'+(j?'周六':'周三')+'</h3><div>'+share32(t,1)+share32(t,5)+'</div></div>').join('')+'<small>80家综合体。贡献占比按各组折外SHAP值计算，反映指标组在模型中的相对重要性。</small></div>');
+const bridgeArea=pick32(31,'.stage-body');bridgeArea.className='content32';
+bridgeArea.innerHTML=`__EDITABLE_BRIDGE__`;
+insert32(32,`__EDITABLE_PRODUCT__`);
+function drawBridge(){
+ const c=$('studyBridge'),{ctx,t}=drawBase(c,range80,'cover');
+ for(const m of D.study){const [x,y]=t.to(m.xy);circle(ctx,x,y,6.5,'#13564d','#ffffff')}
+}
+drawBridge();
 // The final slide compares model contributions and two observed sample breakdowns.
 const summaryDialog=$('summaryDialog');
 function initFindings(){
@@ -1303,17 +1525,17 @@ function initFindings(){
       '在 80 家研究样本中，两家商场每共有一个品牌记一次。前 18 个品牌共出现 13,762 次，占 43,963 条共同记录的 31.3%。3,136 个不同品牌中，有 1,731 个只在一家出现。'],
     days:['日型比较｜哪些条件随周末变化？',
       '同一批 80 家商场，1 km 模型中，周三体育场所数贡献最高，周六在营品牌数从第三升至第一。周边目的地作为一类，两天的贡献均约 38%。',
-      '5 km 模型中，周三建成环境和建筑自身贡献居前，周六商业配置升至首位。图中百分比表示模型贡献，不能直接当作客流增幅。'],
+      '5 km 模型中，周三建成环境和建筑自身贡献居前，周六商业配置升至首位。图中百分比为各组在模型中的贡献占比。'],
     sport:['品牌与体育｜两组商场怎样划分？',
       '以 80 家商场的在营品牌数中位数（101）和 1 km 内体育场所数中位数（41.5）分组。双高组与双低组各 18 家，周六人流密度中位数之比约为 2.6。',
       '运动后就餐、休息等需求可能延伸至商场。体育场所也可能集中在生活服务成熟的地区。更新前，可核查场馆出口到商场入口的步行联系。'],
     family:['亲子业态｜周末人流怎样比较？',
       '按儿童亲子品牌占比从低到高分成四组，每组 20 家。逐店计算（周六人流密度 ÷ 周三人流密度 − 1），再取每组的中位数。',
-      '亲子活动可能伴随等候、就餐和购物。可结合家庭出行时段核查服务需求，不能据此推算增加亲子品牌后的客流增量。']
+      '亲子业态占比最低的一组，人流密度变化率中位数为 −15.8%。最高一组为 +27.6%。']
   };
   grades.forEach((g,i)=>{
     evidence[i]=[g+'｜周三与周六的关键指标',...studyResults.gradeEvidence(i),
-      '先去掉商业等级本身，再按等级汇总其余 21 项的模型贡献。'+(i===3?'国际级只有 14 家，结果仅供组内参考。':'本组共 22 家商场。')];
+      '先去掉商业等级本身，再按等级汇总其余 21 项的模型贡献。'+(i===3?'国际级共 14 家商场。':'本组共 22 家商场。')];
   });
   document.querySelector('.findings').addEventListener('click',e=>{
     const source=e.target.closest('[data-evidence]');
@@ -1325,23 +1547,186 @@ function initFindings(){
   });
 }
 initFindings();
-
-
-function renderStudy(i){
-  rendered.add(i);
-  if(i===0) drawCover();
-  else if(i===1) heatDraw();
-  else if(i===2) brandRender();
-  else if(i>=4&&i<=7) mapFns['ABCD'[i-4]]();
-  else if(i===8) foldFigure();
-  else if(i===9) renderModel();
-  else if(i>=10&&i<=12) studyResults.render(i);
+const findingsPage=$('findingsPage');
+function toggleFindings(open){
+ findingsPage.hidden=!open;
+ if(summaryDialog.open)summaryDialog.close();
+ if(pages[state.slide]===page32(31))$(open?'findingsClose':'findingsOpen').focus({preventScroll:true});
 }
+$('findingsOpen').onclick=()=>toggleFindings(true);
+$('findingsClose').onclick=()=>toggleFindings(false);
 
-window.addEventListener('beforeprint',()=>{
-  for(const page of [$('s0'),...research]){
-    const k=Number(page.id.slice(1));
-    if(!rendered.has(k)) renderStudy(k);
-  }
+page32(32).classList.add('closeStudy');
+
+const chapterShort32=['第一章结论','第二章结论','第三章结论','第四章结论','05　/　从研究到应用'];
+text32.forEach((r,i)=>{
+ const p=pages[i],n=r.slot,h=p.querySelector('h1'),sub=p.querySelector('.h1-row .sub'),k=p.querySelector('.kicker-pill');
+ if(r.summary)p.classList.add('sum32');
+ if(n===12)return; // 地图封面使用独立的两行标题。
+ else h.textContent=r.title.replace(/^第.章结论　/,'');
+ if(k&&n!==1)k.textContent=r.summary?chapterShort32[r.chapter]:head32(n);
+ if(sub&&n!==1)sub.textContent=subtitles32[n]||'';
+ if(r.summary&&sub)sub.textContent='';
+ const summary=document.createElement('div');summary.className='bottom32';
+ summary.innerHTML='<b>'+(r.summary?(n===32?'研究结论':'本章结论'):n===1?'研究视角':n<10?'案例启示':n===11||n===12?'研究设计':n===21?'验证依据':n===31?'综合结论':'分析结论')+'</b><p>'+esc(r.copy)+'</p>';
+ p.append(summary);
 });
+$('tocBtn').onclick=()=>{$('toc').classList.add('open');links[state.slide].focus({preventScroll:true});links[state.slide].scrollIntoView({block:'nearest'})};
+// 用研究问题开启每章，保留原研究页序。
+const startsV=[2,11,16,23,27];
+const qsV=["如何区分路过商场、进店与停留？","商场里人流更密，顾客就会停留更久吗？","商场及周边特征能否预测人流密度和停留时长？","观察时间和范围改变后，哪些指标对预测最重要？","一座商场的更新重点应如何确定？"];
+const introV=['空间与运营的联合评价','业态相似性与行为分化','观测范围与预测能力','双尺度下的聚人特征','单体更新的核查依据'];
+const labelV=['案例启示','实证结论','方法判断','实证结论','更新启示'];
+startsV.forEach((n,j)=>{
+ const p=pages[n-1];p.classList.add('startV');
+ const h=document.createElement('div');h.className='chapterV';
+ h.innerHTML='<button title="选择页面"><span>0'+(j+1)+'</span>'+manuscript32[j].title+'</button><b>'+qsV[j]+'</b>';
+ h.querySelector('button').onclick=()=>$('tocBtn').click();p.prepend(h);
+});
+
+page32(3).querySelector('.role32').textContent='从轨交出站口到商场入口';
+page32(5).querySelector('.role32').textContent='从品牌组合到实际客群';
+page32(11).querySelector('.kicker').firstChild.nodeValue='';
+page32(11).querySelector('.subline').firstChild.nodeValue='正文导航';
+const lastSteps28=page32(11).querySelectorAll('.rail button');
+lastSteps28[3].dataset.guide='比较两个观测日下的指标贡献，并核对不同商业等级的差异。';
+lastSteps28[4].dataset.guide='用交互排名和项目散点考察指标组合，再对照各等级的分组贡献。';
+page32(11).querySelector('.rail button:last-child').dataset.guide='将总体研究结论用于项目比较，借助综合体更新决策台识别需要核查的问题。';
+$('pairedChange').innerHTML='<div class="pairedBars"><h2>80 家商场周六与周三的人均停留时长对比</h2>'+
+ [1,-1].map(v=>{
+   const short=count32(v,-1),long=count32(v,1),total=short+long;
+   return '<div><h3>人流密度'+(v>0?'上升':'下降')+'的 '+total+' 家</h3><div class="duration"><span style="width:'+100*short/total+'%">停留缩短　'+short+' 家</span><span style="flex:1"></span><strong>延长 '+long+' 家</strong></div></div>';
+ }).join('')+'<p>80 家商场中，71 家的人均停留时长缩短，9 家延长。</p></div>';
+page32(16).querySelector('.twins32>div:last-child small').textContent='停留时长缩短的比例分别为42/50（84.0%）和29/30（96.7%）。';
+page32(16).querySelector('.twins32>div:first-child small').textContent='从6类细分至26类，平均配对重合度下降17.1个百分点。';
+page32(13).querySelector('.p2-right .note').textContent='横轴为业态重合度，纵轴为该区间内的商场配对数量。';
+const rankLineV=document.createElement('div');rankLineV.className='leadersV';
+const groupKeyV={A:'商业配置',B:'建筑自身',C:'建成环境',D:'城市设施'};
+const bestV=(y,s,l)=>D.grades.filter(g=>g.target===y&&g.scale===s&&g.level_label===l).sort((a,b)=>b.group_share-a.group_share)[0];
+const glV=['社区级','地区级','市级','国际级'];
+rankLineV.innerHTML='<span>各等级首位贡献组</span>'+glV.map(g=>'<span>'+g+'</span>').join('')+[['Y1','1km'],['Y1','5km'],['Y2','1km'],['Y2','5km']].map(([y,s])=>'<b>'+(y==='Y1'?'周三':'周六')+'　'+s[0]+'公里</b>'+glV.map(l=>{const k=bestV(y,s,l);return '<strong style="--c:'+colors[k.group]+'">'+groupKeyV[k.group]+'　'+(100*k.group_share).toFixed(1)+'%</strong>'}).join('')).join('');
+pick32(30,'.compare32 small').before(rankLineV);
+pick32(30,'.compare32 small').textContent='上图为全样本22项指标的分组贡献。下表移除商业等级变量后，分别汇总各等级样本的贡献。';
+// 四幅地图共用两家市级项目，保留原版完整浏览及全部图层。
+const pairV=['31470','32705'].map(pid=>D.study.find(x=>x.pid===pid));
+const labsV=['业态结构','项目范围','环境尺度','商业目的地'];
+const pairDefsV=[
+ [['在营品牌数',m=>m.fixed[0]+'个'],['零售品牌数',m=>m.brands[4]+'个'],['零售品牌占比',m=>(100*m.mix[4]).toFixed(1)+'%']],
+ [['商业建筑面积',m=>m.fixed[4].toLocaleString('en-US')],['项目范围面积',m=>Math.round(m.fixed[5]).toLocaleString('en-US')],['商业等级',m=>m.grade]],
+ [['1公里住宅占比',m=>(100*m.around[0][0]).toFixed(1)+'%'],['5公里住宅占比',m=>(100*m.around[1][0]).toFixed(1)+'%']],
+ [['1公里住宅占比',m=>(100*m.around[0][0]).toFixed(1)+'%'],['商业目的地',m=>m.around[0][8].toLocaleString('en-US')+'处'],['体育目的地',m=>m.around[0][9]+'处']]
+];
+const factsV=['12.7','28.6','8.2','505'],unitsV=['个百分点','%','个百分点','处'],legendV=['两项目零售品牌占比的差距','百联滨江的项目范围面积比尚嘉中心大','5公里内的住宅用地占比差距，1公里内为23.2个百分点','1公里内尚嘉中心多出的商业目的地数量'];
+const footV=['两者均为市级项目。零售占比以各自的在营品牌数为分母。','面积单位为平方米。项目范围按 GIS 边界计算。','占比为住宅用地面积占缓冲区面积的比例。差值按未四舍五入的原始数据计算。','两类目的地均按1公里口径计算，并剔除项目范围内的设施。'];
+const switchPairV=(j,on)=>{
+ const n=j+17,p=page32(n),g='ABCD'[j];
+ p.classList.toggle('pairModeV',on);
+ const ctl=p.querySelector('.switchV');ctl.setAttribute('aria-pressed',String(on));
+ ctl.textContent=on?'浏览全部指标':'返回双项目对照';
+ if(on){state.mall='31470';state.compare='32705';state.scale=1;state.metrics[g]=g+'1';delete state.views[g];state.localOnly[g]=false}
+ mapFns[g]();
+};
+pairDefsV.forEach((rows,j)=>{
+ let p=page32(j+17),m=p.querySelector('.maplayout');p.classList.add('pairModeV');
+ p.querySelector('.topbar').insertAdjacentHTML('beforeend','<button class="switchV" aria-pressed="true">浏览全部指标</button>');
+ p.querySelector('.switchV').onclick=e=>{switchPairV(j,!p.classList.contains('pairModeV'));e.currentTarget.blur()};
+ const board=document.createElement('aside');board.className='detailV';
+ board.innerHTML='<div class="smallV">同等级项目对照　 /　市级</div><h2>'+labsV[j]+'</h2><table><thead><tr><th>比较指标</th><th>尚嘉中心</th><th>百联滨江</th></tr></thead><tbody>'+rows.map(([name,f])=>'<tr><td>'+name+'</td>'+pairV.map(m=>'<td>'+esc(f(m))+'</td>').join('')+'</tr>').join('')+'</tbody></table><div class="takeV"><strong>'+factsV[j]+'</strong><b>'+unitsV[j]+'</b><p>'+legendV[j]+'</p></div><small>'+footV[j]+'</small>';m.append(board);
+ p.querySelector('.h1-row .sub').textContent='尚嘉中心与百联滨江购物中心';
+ cites32[j+17]+=' 两家商场均为市级商业综合体。';
+});
+function markPairV(ctx,c,hits){
+ ctx.save();ctx.font='bold 17px '+deckFont;
+ ['31470','32705'].forEach((pid,index)=>{
+ const v=hits.find(q=>q.m.pid===pid);if(!v)return;
+ const name=index?'百联滨江购物中心':'尚嘉中心',w=ctx.measureText(name).width+22;
+ const x=v.x,y=v.y,l=index?x+23:x-w-23,t=index?y-40:y+12;
+ ctx.strokeStyle='#16463c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(index?l:l+w,t+16);ctx.stroke();
+ ctx.fillStyle='#123f38';ctx.fillRect(l,t,w,32);ctx.fillStyle='#fff';ctx.fillText(name,l+11,t+22);
+ circle(ctx,x,y,8,'#b54d2a','#fff');
+ });ctx.restore();
+}
+const chapterList5=manuscript32.map((c,j)=>[startsV[j]-1,label32[j]]);
+const chapter5=document.createElement('nav'),notes5=document.createElement('aside');
+chapter5.id='chapter5';chapter5.setAttribute('aria-label','汇报章节');
+notes5.id='talk5';notes5.hidden=true;notes5.setAttribute('aria-label','当前页讲稿和图表说明');
+notes5.innerHTML='<header><b></b><div>方向键翻页　N 收起　T 计时　R 归零<button id="hide5">关闭</button></div></header><p></p><small></small>';
+stage.append(chapter5,notes5);
+$('controls').insertAdjacentHTML('afterbegin','<button id="read5" class="navbtn" aria-pressed="false" title="显示口播和数据说明 (N)，投影也会显示">讲稿</button><button id="watch5" class="navbtn" title="开始或暂停计时 (T)，按 R 归零" aria-pressed="false">计时 00:00</button>');
+chapterList5.forEach(([n,name],i)=>{
+ if(i)chapter5.append(document.createElement('i'));
+ const b=document.createElement('button');
+ b.innerHTML='<span>0'+(i+1)+'</span>'+name;
+ b.onclick=()=>{go(n);if(openingsOn)showOpening(i);b.blur()};chapter5.append(b)
+});
+const ch5=i=>chapterList5.reduce((k,v,j)=>v[0]<=i?j:k,0);
+function refresh5(){
+ const i=state.slide;
+ [...chapter5.querySelectorAll('button')].forEach((b,j)=>{if(i>=1&&ch5(i)===j)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
+ const {spoken:body,start,end}=text32[i],span=start+'–'+end;
+ notes5.querySelector('b').textContent='第 '+(i+1)+' 页　·　计划 '+span+'　/　05:30';
+ notes5.querySelector('p').textContent=body;
+ notes5.querySelector('small').textContent=(text32[i].cue?text32[i].cue+'　':'')+(cites32[text32[i].slot]||'上海商业综合体研究');
+}
+function toggle5(){notes5.hidden=!notes5.hidden;$('read5').setAttribute('aria-pressed',String(!notes5.hidden));refresh5()}
+$('read5').onclick=()=>{toggle5();$('read5').blur()};$('hide5').onclick=toggle5;
+let start5=null,hold5=0;
+function clock5(){
+ const sec=Math.floor((hold5+(start5===null?0:performance.now()-start5))/1000),w=$('watch5');
+ w.textContent=(start5===null?(sec?'继续 ':'计时 '):'暂停 ')+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+ w.classList.toggle('hot',sec>=330);w.setAttribute('aria-pressed',String(start5!==null));
+}
+$('watch5').onclick=()=>{
+ if(start5===null)start5=performance.now();else{hold5+=performance.now()-start5;start5=null}
+ clock5();$('watch5').blur()
+};
+setInterval(()=>{if(start5!==null)clock5()},300);
+document.addEventListener('keydown',e=>{
+ if(summaryDialog.open)return;
+ if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.repeat||e.target.closest('input,select,textarea,[contenteditable=true]'))return;
+ if($('toc').classList.contains('open')||$('brandModal').classList.contains('open')||!$('photoZoom').hidden||zoomBox.classList.contains('open'))return;
+ const key=e.key.toLowerCase();
+ if(key==='n'&&!opener.hidden)closeOpening();
+ if(key==='n'||(key==='escape'&&!notes5.hidden))toggle5();
+ else if(key==='t')$('watch5').click();
+ else if(key==='r'){hold5=0;start5=null;clock5()}
+ else return;
+ e.preventDefault();e.stopImmediatePropagation();
+},true);
+/* 章首页采用手动翻页，正文与图表的编号始终不变。 */
+const mcToggle=document.createElement('button');
+mcToggle.className='navbtn';mcToggle.id='openingToggle';
+mcToggle.title='显示或跳过各章开场画面（C）';
+$('controls').prepend(mcToggle);
+const opener=document.createElement('section');
+opener.id='chapterOpening';opener.hidden=true;
+opener.tabIndex=-1;opener.setAttribute('aria-label','章节首页');
+stage.append(opener);
+let openingsOn=false;
+function closeOpening(){opener.hidden=true;pages[state.slide].inert=false}
+function showOpening(j){
+ opener.innerHTML='<div class="ocLabel">第'+('一二三四五'[j])+'章</div><h1>'+manuscript32[j].title+'</h1><p>'+qsV[j]+'</p>';
+ opener.hidden=false;pages[state.slide].inert=true;
+ if(!notes5.hidden)toggle5();
+ opener.focus({preventScroll:true})
+}
+function changeOpenings(v){
+ openingsOn=v;mcToggle.setAttribute('aria-pressed',String(v));mcToggle.textContent='章首页 '+(v?'开':'关');
+ if(!v)closeOpening();
+ else if(startsV.includes(state.slide+1))showOpening(startsV.indexOf(state.slide+1));
+ mcToggle.blur()
+}
+mcToggle.onclick=()=>changeOpenings(!openingsOn);
+opener.onclick=closeOpening;
+changeOpenings(false);
+document.addEventListener('keydown',e=>{
+ if(summaryDialog.open)return;
+ if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.target.closest('input,select,textarea,[contenteditable=true]'))return;
+ if($('toc').classList.contains('open')||$('brandModal').classList.contains('open')||!$('photoZoom').hidden||zoomBox.classList.contains('open'))return;
+ if(e.key.toLowerCase()==='c'){if(!e.repeat)changeOpenings(!openingsOn)}
+ else if(!opener.hidden && ['Escape','Enter'].includes(e.key))closeOpening();
+ else return;
+ e.preventDefault();e.stopImmediatePropagation()
+},true);
+
 route();
